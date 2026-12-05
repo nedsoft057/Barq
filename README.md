@@ -1,14 +1,74 @@
-# Barq
+<p align="center"><img src="dashboard/mark.svg" width="88" alt="Barq"></p>
 
-**One options volatility surface across Base and Unichain, kept arbitrage-free every second by a Reactive contract.**
+<h1 align="center">Barq</h1>
 
-**Live dashboard: [barq-surface.vercel.app](https://barq-surface.vercel.app)**
+<p align="center"><b>A vault that earns from mispriced options across chains.</b><br>
+A Reactive contract finds the gap between Base and Unichain and trades both chains within seconds.</p>
 
-Barq (Arabic for lightning) is built by Favour ([@Favour_D_Crier](https://x.com/Favour_D_Crier)) for the Reactive Omni Buildathon, *Every Second Counts* track.
+<p align="center">
+<a href="https://barq-surface.vercel.app">Website</a> ·
+<a href="https://barq-surface.vercel.app/app/">App</a> ·
+<a href="ARCHITECTURE.md">Architecture</a> ·
+<a href="#verified-on-testnet">Verified on testnet</a> ·
+<a href="#tests">Tests</a>
+</p>
 
-**Barq is a vault.** Deposit USDC, receive bqUSDC shares, and earn from every mispriced option Barq fixes across Base and Unichain. Behind the vault is a Reactive contract that trades both chains within seconds.
+Built by Favour ([@Favour_D_Crier](https://x.com/Favour_D_Crier)) for the Reactive Omni Buildathon, *Every Second Counts* track. Barq is Arabic for lightning.
 
-DeFi options markets are split across chains. The same call can be priced differently on two L2s, and one chain's pricing can break rules that options prices must always obey. Barq watches two option pools on two chains as one merged surface. The moment a quote creases it, Barq trades the crease away on both chains. The whole loop runs in seconds, with no bot and no server.
+![Barq landing page](docs/landing.png)
+
+## Why
+
+DeFi options are split across chains. The same call can cost 4.00 on Base and 6.00 on Unichain at the same moment, and one chain's prices can break rules that option prices must always obey. Off-chain bots can see this, but they need a server, keys and inventory on every chain, and nobody can verify what they do.
+
+Barq does it with no server. One reactive contract on Reactive Network watches both markets as a single surface, trades away any gap with legs that can't lose at expiry, and reports its books back to a vault anyone can deposit into.
+
+| Without Barq | With Barq |
+|---|---|
+| Same option, different price per chain | One surface across both chains, kept arbitrage-free |
+| Arbitrage captured by private bots | Captured by a vault anyone can join |
+| A failed leg leaves someone holding half a trade | A failed leg is reversed automatically |
+| Cross-chain value needs a bridge or an oracle | Barq relays it with a Reactive callback |
+
+## What you can do
+
+| Who | Action | Where |
+|---|---|---|
+| Depositor | Get 1,000 test USDC, deposit, watch your share price, withdraw | [App → Vault](https://barq-surface.vercel.app/app/) |
+| Anyone | Watch both chains' prices, the four rules, and every trade with on-chain proof | [App → Live engine](https://barq-surface.vercel.app/app/#engine) |
+| Operator | Deploy, crease, reset, force a failure, top up REACT | [`deploy/`](deploy) scripts |
+
+![Barq app](docs/app.png)
+
+## Who can call what
+
+| Action | Barq (Lasna) | Callback proxy | Owner | Depositor | Anyone |
+|---|---|---|---|---|---|
+| Execute or unwind legs on an executor | ✅ via proxy only | ✅ carries it | ❌ | ❌ | ❌ |
+| Report Unichain value to the vault | ✅ via proxy only | ✅ carries it | ❌ | ❌ | ❌ |
+| Deposit / withdraw | ❌ | ❌ | ✅ | ✅ | ✅ with USDC |
+| Release executor capital | ❌ | ❌ | ✅ | ✅ through vault withdraw | ❌ |
+| Pause Barq, tune params, rescan | ❌ | ❌ | ✅ | ❌ | ❌ |
+| Arm the chaos switch (demo) | ❌ | ❌ | ✅ | ❌ | ❌ |
+| Move pool quotes (simulated market flow) | ❌ | ❌ | ✅ | ❌ | ❌ |
+
+Every callback is checked twice: `msg.sender` must be the chain's callback proxy, and the injected sender must be the Barq contract (`setBarq` is set-once).
+
+## Verified on testnet
+
+### Live deployment (vault)
+
+| Contract | Chain | Address |
+|---|---|---|
+| Barq | Reactive Lasna | [`0xcA5A929DA69F09b1956706086955cBad40674Dfd`](https://lasna.reactscan.net/address/0xcA5A929DA69F09b1956706086955cBad40674Dfd) |
+| BarqVault | Base Sepolia | [`0xE0a63F26aF70211F5edcd6DB766CB50BBF1686a2`](https://sepolia.basescan.org/address/0xE0a63F26aF70211F5edcd6DB766CB50BBF1686a2) |
+| BarqExecutor | Base Sepolia | [`0x0426c8160DB0CA3c5980c45305DE2737658C048C`](https://sepolia.basescan.org/address/0x0426c8160DB0CA3c5980c45305DE2737658C048C) |
+| BarqPool | Base Sepolia | [`0x55B21D3be9eA2048D9BC599d9747e33409c2cF80`](https://sepolia.basescan.org/address/0x55B21D3be9eA2048D9BC599d9747e33409c2cF80) |
+| Test USDC | Base Sepolia | [`0x71295F84d20F61Ffc6eC021Ee1781AAa00D61c0f`](https://sepolia.basescan.org/address/0x71295F84d20F61Ffc6eC021Ee1781AAa00D61c0f) |
+| BarqExecutor | Unichain Sepolia | [`0xE0a63F26aF70211F5edcd6DB766CB50BBF1686a2`](https://sepolia.uniscan.xyz/address/0xE0a63F26aF70211F5edcd6DB766CB50BBF1686a2) |
+| BarqPool | Unichain Sepolia | [`0x0426c8160DB0CA3c5980c45305DE2737658C048C`](https://sepolia.uniscan.xyz/address/0x0426c8160DB0CA3c5980c45305DE2737658C048C) |
+
+The cross-chain value relay worked live: the Unichain executor reported its value ([tx](https://sepolia.uniscan.xyz/tx/0xe7243c45066fc54403426f2841a8a93cbfd3093ae5f797c1b8373c44a410b9f8)), Barq relayed it to Base, and the vault opened with 5,000 USDC counted across both chains ([tx](https://sepolia.basescan.org/tx/0x9e8f858104600bc45292a2c0490990d96c052274225361dae9ea986a33c8ec9f)).
 
 ## How it works
 
@@ -72,6 +132,8 @@ Calls are cash-settled in USDC and fully collateralized: a writer locks `cap` (5
 Built on the Omni API: `SYSTEM.subscribe(...)`, `react(LogRecord) onlySystem`, `SYSTEM.requestCallbackV_1_0(...)`. The executors check both `msg.sender == callback proxy` and the injected reactive sender address.
 
 ### Live run #1 (engine only, before the vault)
+
+The trades below are from the first deployment, which proved the engine on its own.
 
 The first live deployment proved the engine end to end. The addresses and transactions below are from that run.
 
