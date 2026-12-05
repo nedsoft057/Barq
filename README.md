@@ -100,20 +100,24 @@ Arbs #2 and #3 were triggered by Barq's own previous fill: the fill moved the Un
 forge test
 ```
 
-15 tests, run against a mocked system contract and callback proxies. They cover:
+**21 tests, 1,552 checked scenarios per run**, against a mocked Reactive system contract and callback proxies.
 
-- a flat surface never trades
-- same-strike, butterfly and calendar creases fill on both chains
-- the widest crease wins
-- profit is identical at every settlement price for a same-strike pair
-- a butterfly never loses at any settlement price from 140 to 220
-- a failed side is unwound
-- a silent side times out and is unwound
-- slippage failures are unwound
-- a one-chain arb aborts cleanly
-- no ping-pong under high impact
-- only the proxy plus Barq can execute
-- only the system contract can call `react`
+**15 unit tests** cover each crease type end to end, the widest-crease choice, profit locked at every settlement price, failure, timeout and slippage unwinds, a one-chain arb aborting cleanly, the no-ping-pong guard, and access control.
+
+**6 property tests**, each fuzzed across 256 random markets, creases, failures and settlement prices:
+
+| Property | What it proves |
+|---|---|
+| Never loses at expiry | Any crease, any settlement price from 100 to 300: the executors never end with less USDC |
+| Legs always match | After any sequence of creases, total longs equal total shorts |
+| Never stuck | Any mix of fills, forced failures and lost callbacks: every arb reaches DONE, UNWOUND or ABORTED |
+| Converges | For any price impact from 2% to 30%, Barq always stops, and leaves no tradable crease behind |
+| Fair surface is quiet | Random surfaces that obey every no-arbitrage rule never trigger a trade |
+| Unwind leaves nothing open | After any failed side, no position is left on either chain |
+
+The suite was also run under four different fuzz seeds (about 6,200 scenarios) with no failures.
+
+Fuzzing found one real behaviour worth knowing: a very large crease against a low-impact pool can take more than 100 one-unit arbs to close. Barq handles it correctly, but every arb costs REACT, so sizing each trade to the crease is the first thing a production version should add.
 
 ## Run it
 
@@ -146,5 +150,6 @@ Funding: Base Sepolia and Unichain Sepolia ETH for gas, plus Lasna REACT. To get
 
 - Pools are simulated venues; a production version would plug into real options AMMs on each chain.
 - Strikes must be equally spaced for the butterfly rule as written.
+- Trades one unit per arb; large creases close over many arbs (see Tests).
 - One active arb at a time, by design: it keeps inventory and failure handling simple and correct.
 - The calendar rule assumes no dividends, which holds for tokenized stocks that don't pass dividends through.
