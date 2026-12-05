@@ -119,6 +119,25 @@
     .proof table { min-width: 640px; }
     footer .wrap { grid-template-columns: 1fr 1fr; }
   }
+
+  .tabs-sec { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 40px; margin-top: 34px; align-items: start; }
+  .tablist { display: grid; gap: 0; border-top: 1px solid var(--line); }
+  .tablist button { text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 16px 4px; cursor: pointer; font: inherit; color: var(--mist); }
+  .tablist button b { display: block; font-size: 18px; font-weight: 600; color: var(--mist); }
+  .tablist button span { display: none; font-size: 14px; line-height: 1.5; margin-top: 6px; }
+  .tablist button[aria-selected="true"] b { color: var(--ink); }
+  .tablist button[aria-selected="true"] span { display: block; }
+  .tabstage { background: #eef2fb; border-radius: 24px; padding: 28px; min-height: 360px; display: grid; place-items: center; }
+  .tabstage > div { width: 100%; }
+  .tabstage svg { width: 100%; height: auto; display: block; }
+  .tabstage [hidden] { display: none; }
+  .band { margin-top: 96px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; border-top: 1px solid var(--line); padding-top: 28px; }
+  .band b { display: block; font-size: clamp(34px, 4vw, 52px); letter-spacing: -0.04em; font-weight: 600; }
+  .band span { color: var(--mist); font-size: 14px; line-height: 1.5; display: block; max-width: 30ch; margin-top: 6px; }
+  .quote { margin-top: 80px; background: radial-gradient(800px 300px at 50% 120%, #1b3a8a 0%, #0d1530 60%); color: #fff; border-radius: 28px; padding: 72px 24px; text-align: center; }
+  .quote p { font-size: clamp(26px, 3.4vw, 40px); letter-spacing: -0.03em; line-height: 1.2; margin: 0 auto; max-width: 24ch; font-weight: 500; }
+  .quote small { display: block; color: #9fb0d9; margin-top: 18px; font-size: 14px; }
+  @media (max-width: 900px) { .tabs-sec, .band { grid-template-columns: 1fr; } .tabstage { min-height: 0; padding: 16px; } }
 </style>
 </head>
 <body>
@@ -184,6 +203,85 @@
 </header>
 
 <main class="wrap">
+
+
+  <section class="block" id="does">
+    <span class="kicker">What Barq does</span>
+    <h2>Watch. Spot. Trade. Recover. Pay.</h2>
+    <div class="tabs-sec">
+      <div class="tablist" role="tablist">
+        <button role="tab" aria-selected="true" data-t="0"><b>Watch</b><span>Every option price on Base and Unichain arrives at Barq the moment it changes. Two markets become one surface of 16 prices.</span></button>
+        <button role="tab" aria-selected="false" data-t="1"><b>Spot</b><span>On every quote Barq checks four rules no fair price can break, across both chains, and picks the widest gap.</span></button>
+        <button role="tab" aria-selected="false" data-t="2"><b>Trade</b><span>It sends a buy to the cheap chain and a sell to the rich one. Both fill within seconds, with price limits on every leg.</span></button>
+        <button role="tab" aria-selected="false" data-t="3"><b>Recover</b><span>If one side fails or goes silent, Barq reverses the side that filled. It never holds half a trade.</span></button>
+        <button role="tab" aria-selected="false" data-t="4"><b>Pay</b><span>The gap Barq captures lands in the vault. Your bqUSDC share price rises, counted across both chains.</span></button>
+      </div>
+      <div class="tabstage" aria-live="polite">
+        <div data-p="0">
+          <svg viewBox="0 0 520 320" aria-label="Two grids of option prices, one per chain, merging into one surface" font-family="IBM Plex Mono, monospace" font-size="12">
+            <g transform="translate(20 40)"><text y="-12" fill="#1f4fd1" font-family="Instrument Sans">Base</text>
+              <g fill="#fff" stroke="#d7e1f7"><rect width="44" height="34" rx="8"/><rect x="50" width="44" height="34" rx="8"/><rect x="100" width="44" height="34" rx="8"/><rect x="150" width="44" height="34" rx="8"/><rect y="40" width="44" height="34" rx="8"/><rect x="50" y="40" width="44" height="34" rx="8"/><rect x="100" y="40" width="44" height="34" rx="8"/><rect x="150" y="40" width="44" height="34" rx="8"/></g>
+              <g fill="#0d1530"><text x="8" y="22">19.0</text><text x="58" y="22">12.0</text><text x="108" y="22">7.00</text><text x="158" y="22">4.00</text><text x="8" y="62">25.0</text><text x="58" y="62">18.5</text><text x="108" y="62">13.0</text><text x="158" y="62">9.00</text></g></g>
+            <g transform="translate(20 190)"><text y="-12" fill="#9b2f7d" font-family="Instrument Sans">Unichain</text>
+              <g fill="#fff" stroke="#f3cfe7"><rect width="44" height="34" rx="8"/><rect x="50" width="44" height="34" rx="8"/><rect x="100" width="44" height="34" rx="8"/><rect x="150" width="44" height="34" rx="8" stroke="#e65bbd" stroke-width="2"/><rect y="40" width="44" height="34" rx="8"/><rect x="50" y="40" width="44" height="34" rx="8"/><rect x="100" y="40" width="44" height="34" rx="8"/><rect x="150" y="40" width="44" height="34" rx="8"/></g>
+              <g fill="#0d1530"><text x="8" y="22">19.0</text><text x="58" y="22">12.0</text><text x="108" y="22">7.00</text><text x="158" y="22" fill="#e65bbd">6.00</text><text x="8" y="62">25.0</text><text x="58" y="62">18.5</text><text x="108" y="62">13.0</text><text x="158" y="62">9.00</text></g></g>
+            <path d="M220 80 C 290 80, 290 160, 340 160" fill="none" stroke="#2f6bff" stroke-width="2" class="flow"/>
+            <path d="M220 230 C 290 230, 290 160, 340 160" fill="none" stroke="#e65bbd" stroke-width="2" class="flow"/>
+            <rect x="340" y="120" width="160" height="80" rx="18" fill="#0d1530"/><text x="420" y="155" fill="#fff" text-anchor="middle" font-family="Instrument Sans" font-size="14" font-weight="600">One surface</text><text x="420" y="175" fill="#9fb0d9" text-anchor="middle">16 prices · live</text>
+          </svg>
+        </div>
+        <div data-p="1" hidden>
+          <svg viewBox="0 0 520 320" aria-label="Four rule checks, one fails" font-family="Instrument Sans, sans-serif" font-size="14">
+            <g transform="translate(40 40)">
+              <rect width="440" height="52" rx="14" fill="#fff"/><text x="20" y="32" fill="#0d1530">Same option, same price</text><g transform="translate(380 14)"><rect width="44" height="24" rx="12" fill="#fff0ea"/><text x="10" y="17" fill="#c4471f" font-size="12">gap</text></g>
+              <rect y="64" width="440" height="52" rx="14" fill="#fff"/><text x="20" y="96" fill="#0d1530">Higher strike, lower price</text><g transform="translate(380 78)"><rect width="44" height="24" rx="12" fill="#e9f8f1"/><text x="13" y="17" fill="#0b7a50" font-size="12">ok</text></g>
+              <rect y="128" width="440" height="52" rx="14" fill="#fff"/><text x="20" y="160" fill="#0d1530">The curve bends one way</text><g transform="translate(380 142)"><rect width="44" height="24" rx="12" fill="#e9f8f1"/><text x="13" y="17" fill="#0b7a50" font-size="12">ok</text></g>
+              <rect y="192" width="440" height="52" rx="14" fill="#fff"/><text x="20" y="224" fill="#0d1530">More time, more value</text><g transform="translate(380 206)"><rect width="44" height="24" rx="12" fill="#e9f8f1"/><text x="13" y="17" fill="#0b7a50" font-size="12">ok</text></g>
+              <rect width="440" height="52" rx="14" fill="none" stroke="#e65bbd" stroke-width="2" class="blink"/>
+            </g>
+            <text x="40" y="306" fill="#66718f" font-size="12">Widest gap: Unichain near 190 call at 6.00 vs Base at 4.00 · edge 2.00 USDC</text>
+          </svg>
+        </div>
+        <div data-p="2" hidden>
+          <svg viewBox="0 0 520 320" aria-label="Barq sends a buy to Base and a sell to Unichain" font-family="Instrument Sans, sans-serif">
+            <path id="tb" d="M260 160 C 330 160, 340 70, 420 70" fill="none" stroke="#c9d6f5" stroke-width="2"/>
+            <path id="tu" d="M260 160 C 330 160, 340 250, 420 250" fill="none" stroke="#f3cfe7" stroke-width="2"/>
+            <circle r="7" fill="#2f6bff"><animateMotion dur="1.8s" repeatCount="indefinite"><mpath href="#tb"/></animateMotion></circle>
+            <circle r="7" fill="#e65bbd"><animateMotion dur="2.4s" repeatCount="indefinite"><mpath href="#tu"/></animateMotion></circle>
+            <rect x="130" y="126" width="130" height="68" rx="18" fill="#0d1530"/><text x="195" y="156" fill="#fff" text-anchor="middle" font-weight="600">Barq</text><text x="195" y="176" fill="#9fb0d9" text-anchor="middle" font-size="12">2 callbacks</text>
+            <g transform="translate(400 40)"><rect width="110" height="60" rx="14" fill="#e3ecff"/><text x="14" y="26" fill="#1f4fd1" font-size="13">BUY · Base</text><text x="14" y="46" fill="#0d1530" font-family="IBM Plex Mono" font-size="13">4.00 · 1s</text></g>
+            <g transform="translate(400 220)"><rect width="110" height="60" rx="14" fill="#fde8f6"/><text x="14" y="26" fill="#9b2f7d" font-size="13">SELL · Unichain</text><text x="14" y="46" fill="#0d1530" font-family="IBM Plex Mono" font-size="13">6.00 · 2s</text></g>
+            <text x="20" y="306" fill="#66718f" font-size="12">Each leg carries a price limit. Locked in: 2.00 USDC, whatever the stock does.</text>
+          </svg>
+        </div>
+        <div data-p="3" hidden>
+          <svg viewBox="0 0 520 320" aria-label="State machine: pending, one side fails, unwinding, unwound" font-family="Instrument Sans, sans-serif" font-size="13">
+            <g transform="translate(20 130)">
+              <rect width="100" height="48" rx="12" fill="#fff"/><text x="50" y="29" text-anchor="middle" fill="#0d1530">PENDING</text>
+              <path d="M100 24 H140" stroke="#c9d6f5" stroke-width="2" class="flow"/>
+              <rect x="140" width="110" height="48" rx="12" fill="#fff0ea"/><text x="195" y="29" text-anchor="middle" fill="#c4471f">ONE SIDE FAILED</text>
+              <path d="M250 24 H290" stroke="#e0583a" stroke-width="2" class="flow"/>
+              <rect x="290" width="100" height="48" rx="12" fill="#0d1530"/><text x="340" y="29" text-anchor="middle" fill="#fff">UNWINDING</text>
+              <path d="M390 24 H420" stroke="#12a46b" stroke-width="2" class="flow"/>
+              <rect x="420" width="80" height="48" rx="12" fill="#e9f8f1" class="blink"/><text x="460" y="29" text-anchor="middle" fill="#0b7a50">FLAT</text>
+            </g>
+            <text x="20" y="90" fill="#0d1530" font-size="15" font-weight="600">Live on testnet, arb #4</text>
+            <text x="20" y="110" fill="#66718f" font-size="12">Unichain failed on purpose · Base had filled · Barq sold Base back</text>
+            <text x="20" y="240" fill="#66718f" font-size="12">Deadlines are timestamps, checked on every event and a ~110s cron.</text>
+          </svg>
+        </div>
+        <div data-p="4" hidden>
+          <svg viewBox="0 0 520 320" aria-label="Share price chart rising" font-family="Instrument Sans, sans-serif">
+            <rect x="20" y="20" width="480" height="280" rx="18" fill="#fff"/>
+            <text x="44" y="56" fill="#66718f" font-size="13">bqUSDC share price</text>
+            <text x="44" y="88" fill="#0d1530" font-size="28" font-family="IBM Plex Mono" id="pay-price">1.000000</text>
+            <path d="M44 260 L120 258 L170 240 L230 236 L300 212 L360 206 L420 180 L476 170" fill="none" stroke="#2f6bff" stroke-width="3" stroke-linecap="round" stroke-dasharray="600" stroke-dashoffset="600"><animate attributeName="stroke-dashoffset" values="600;0;0" keyTimes="0;.6;1" dur="4s" repeatCount="indefinite"/></path>
+            <g font-size="11" fill="#66718f"><text x="166" y="230">gap closed</text><text x="296" y="202">gap closed</text><text x="416" y="170">gap closed</text></g>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </section>
 
   <section class="block split" id="how">
     <div>
@@ -253,6 +351,14 @@
       </div>
     </div>
   </section>
+
+
+  <section class="band">
+    <div><b>0 to 2 s</b><span>From a price moving on one chain to both legs filled.</span></div>
+    <div><b>4 rules</b><span>Checked on every quote, across both chains, with no price model to trust.</span></div>
+    <div><b>0 half-trades</b><span>If a side fails, the side that filled gets reversed.</span></div>
+  </section>
+  <section class="quote"><p>Prices drift between chains. Barq closes the gap. The vault keeps the spread.</p><small>Running on Reactive Network, Base Sepolia and Unichain Sepolia</small></section>
 
   <section class="block split" id="safety">
     <div class="panel" aria-label="Animation: one side of a trade fails and Barq reverses the other">
@@ -386,6 +492,13 @@
   }
   requestAnimationFrame(frame);
 })();
+
+// Tabs: tap a step, its illustration swaps in
+document.querySelectorAll(".tablist button").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll(".tablist button").forEach((x) => x.setAttribute("aria-selected", x === b));
+  document.querySelectorAll(".tabstage [data-p]").forEach((p) => (p.hidden = p.dataset.p !== b.dataset.t));
+}));
+(() => { let p = 1; const el = document.getElementById("pay-price"); setInterval(() => { p += 0.0000071; if (el) el.textContent = p.toFixed(6); }, 900); })();
 </script>
 </body>
 </html>
