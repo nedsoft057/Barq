@@ -2,6 +2,8 @@
 
 **One options volatility surface across Base and Unichain, kept arbitrage-free every second by a Reactive contract.**
 
+**Live dashboard: [barq-surface.vercel.app](https://barq-surface.vercel.app)**
+
 Barq (Arabic for lightning) is built by Favour ([@Favour_D_Crier](https://x.com/Favour_D_Crier)) for the Reactive Omni Buildathon, *Every Second Counts* track.
 
 DeFi options markets are split across chains. The same call can be priced differently on two L2s, and one chain's pricing can break rules that options prices must always obey. Barq watches two option pools on two chains as one merged surface. The moment a quote creases it, Barq trades the crease away on both chains. The whole loop runs in seconds, with no bot and no server.
