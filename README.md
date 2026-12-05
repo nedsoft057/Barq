@@ -86,6 +86,12 @@ One quote moved on Unichain (near 190 call, 4.00 to 6.00). Barq traded the creas
 | #2 | Same strike, edge 1.50 | [Unichain](https://sepolia.uniscan.xyz/tx/0x3604614891a223d7574900122361050b8f619aa534c2daf44b543fcda5e9b959) | [react](https://lasna.reactscan.net/tx/0xab69f99824567256392a9b86ad496f2592b76d92c9c972c4c3c06b8206ed43da) | [buy](https://sepolia.basescan.org/tx/0xbe1d168c542843921889eb0f0bfb6324e20f40e2fbf28993de5639414d15e536) | [sell](https://sepolia.uniscan.xyz/tx/0xfad04db4b73ae5e2cad4065e7eac16c9534d05ddc9131ff14e0e19bde273e7bf) | 1s / 2s |
 | #3 | Same strike, edge 1.00 | [Unichain](https://sepolia.uniscan.xyz/tx/0xfad04db4b73ae5e2cad4065e7eac16c9534d05ddc9131ff14e0e19bde273e7bf) | [react](https://lasna.reactscan.net/tx/0x7c3380dc97f625c20009a638eeefab06d26f1663f7a2445d54d209cdc0277bf8) | [buy](https://sepolia.basescan.org/tx/0x167105a0a932792c59b8ef2632fe45a5735b4e8c2514d37a30b10e9114e5b754) | [sell](https://sepolia.uniscan.xyz/tx/0xbfb54eda3fd73b939188b0c3b3e8882038c3ebd8284d132d60773f1a11b03ffa) | 1s / 2s |
 
+**Forced failure and unwind.** The Unichain executor was armed to fail its next batch, then the same crease was placed again. Base filled, Unichain reported the failure, and Barq reversed the Base leg on its own:
+
+| Arb | Crease | Origin quote | Barq on Lasna | Base | Unichain | Recovery |
+|---|---|---|---|---|---|---|
+| #4 | Same strike, edge 2.00 | [Unichain](https://sepolia.uniscan.xyz/tx/0xbf88b7374036769d692be4467f9ad083f34cbd53881a1ce02a0a1523c77d131e) | [react](https://lasna.reactscan.net/tx/0x81b77bdc44152a3556ec1098db7cc2a48bc51f75814f0f3bba2ea02b1a875931) | [filled](https://sepolia.basescan.org/tx/0xd3fa2becefc5cd391f9fcadaefd1381606bef3f16645ba53545f19063a4b37c3) (1s) | [failed](https://sepolia.uniscan.xyz/tx/0x149dd3cbedac23566cad16e61d13192e916662e522a9d9da94dfca2f9357516b) (2s) | [Base leg unwound](https://sepolia.basescan.org/tx/0x1fca683c5351520b7e5f068c60909561932332babcbb41763d12ee2020e083cf) |
+
 Arbs #2 and #3 were triggered by Barq's own previous fill: the fill moved the Unichain quote, Barq saw the surface was still creased, and traded again.
 
 ## Tests
@@ -135,6 +141,8 @@ Funding: Base Sepolia and Unichain Sepolia ETH for gas, plus Lasna REACT. To get
 `dashboard/` is a static page that reads the live contracts. It shows both venues' surfaces with implied volatility, the state of each rule, and every arb's loop with explorer links. A bolt is drawn between the cells Barq trades. Deploy the folder to any static host (for example `vercel deploy dashboard`).
 
 ## Limits
+
+- Running costs on Lasna: every event Barq reacts to costs REACT, and the 10-block cron that catches silent sides runs about every 11 seconds. On testnet that adds up to roughly 2 REACT an hour before any trading. A reactive contract that runs out stops receiving events until it is refilled (`node topup.mjs`). A production version would use a slower cron or none, relying on the deadline check that already runs on every event.
 
 - Pools are simulated venues; a production version would plug into real options AMMs on each chain.
 - Strikes must be equally spaced for the butterfly rule as written.
