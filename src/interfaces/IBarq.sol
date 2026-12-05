@@ -22,4 +22,15 @@ interface IBarqPool {
     function sell(uint8 e, uint8 k, uint256 qty, uint256 minPremium) external returns (uint256 premium);
     function premiumOf(uint8 e, uint8 k) external view returns (uint256);
     function usdc() external view returns (IERC20Min);
+    function cap() external view returns (uint256);
+    function strikes(uint256 i) external view returns (uint256);
+    function settled(uint256 e) external view returns (bool);
+    function settlePrice(uint256 e) external view returns (uint256);
+    function longOf(address who, uint8 e, uint8 k) external view returns (uint256);
+    function shortOf(address who, uint8 e, uint8 k) external view returns (uint256);
+}
+
+interface IBarqExecutor {
+    function nav() external view returns (uint256);
+    function release(address to, uint256 amount) external;
 }

@@ -71,7 +71,7 @@ contract BarqFuzzTest is BarqHarness {
         IReactive.LogRecord memory cron;
         cron.chainId = LASNA;
         cron.contractAddress = 0x0000000000000000000000000000000000fffFfF;
-        cron.topic0 = 0x04463f7c1651e6b9774d7f85c85bb94654e3c46ca79b0c16fb16d4183307b687;
+        cron.topic0 = 0xb49937fb8970e19fd46d48f7e3fb00d659deac0347f79cd7cb542f0fc1503c70;
         vm.prank(SYS);
         barq.react(cron);
     }

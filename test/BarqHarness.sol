@@ -9,7 +9,8 @@ import { Barq } from "../src/Barq.sol";
 import { BarqPool } from "../src/BarqPool.sol";
 import { BarqExecutor } from "../src/BarqExecutor.sol";
 import { MockUSDC } from "../src/mocks/MockUSDC.sol";
-import { IBarqPool, IERC20Min, Leg } from "../src/interfaces/IBarq.sol";
+import { BarqVault } from "../src/BarqVault.sol";
+import { IBarqPool, IERC20Min, IBarqExecutor, Leg } from "../src/interfaces/IBarq.sol";
 
 /// Stands in for Reactive's system contract: records subscriptions and callback requests.
 contract MockSystem {
@@ -66,6 +67,7 @@ abstract contract BarqHarness is Test {
     BarqExecutor execBase;
     BarqExecutor execUni;
     Barq barq;
+    BarqVault vault;
 
     uint256 constant CAP = 500e6;
 
@@ -95,16 +97,21 @@ abstract contract BarqHarness is Test {
         usdcBase.mint(address(execBase), 50_000e6);
         usdcUni.mint(address(execUni), 50_000e6);
 
+        vault = new BarqVault(IPayable(payable(address(proxyBase))), IERC20Min(address(usdcBase)), IBarqExecutor(address(execBase)));
+        execBase.setVault(address(vault));
+
         barq = new Barq(
             Barq.Venue(BASE, address(poolBase), address(execBase)),
             Barq.Venue(UNI, address(poolUni), address(execUni)),
             Barq.Params({ minEdge: 1e6, qty: 1, slippageBps: 300, timeoutSecs: 30, gasLimit: 1_500_000, cap: CAP, impactBps: 50 }),
-            [uint256(50_000e6), 50_000e6]
+            [uint256(50_000e6), 50_000e6],
+            address(vault)
         );
+        vault.setBarq(address(barq));
         execBase.setBarq(address(barq));
         execUni.setBarq(address(barq));
 
-        assertEq(sys.subCount(), 9);
+        assertEq(sys.subCount(), 10);
     }
 
     // ------------------------------------------------------------ relay harness

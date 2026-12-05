@@ -8,6 +8,8 @@ import { CHAINS, loadDeployments } from "./lib.mjs";
 const d = loadDeployments();
 const cfg = {
   barq: d.barq,
+  vault: d.vault,
+  usdc: d.base.usdc,
   base: { pool: d.base.pool, executor: d.base.executor },
   uni: { pool: d.uni.pool, executor: d.uni.executor },
   startBlocks: d.startBlocks,

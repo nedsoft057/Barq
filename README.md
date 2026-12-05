@@ -6,6 +6,8 @@
 
 Barq (Arabic for lightning) is built by Favour ([@Favour_D_Crier](https://x.com/Favour_D_Crier)) for the Reactive Omni Buildathon, *Every Second Counts* track.
 
+**Barq is a vault.** Deposit USDC, receive bqUSDC shares, and earn from every mispriced option Barq fixes across Base and Unichain. Behind the vault is a Reactive contract that trades both chains within seconds.
+
 DeFi options markets are split across chains. The same call can be priced differently on two L2s, and one chain's pricing can break rules that options prices must always obey. Barq watches two option pools on two chains as one merged surface. The moment a quote creases it, Barq trades the crease away on both chains. The whole loop runs in seconds, with no bot and no server.
 
 ## How it works
@@ -47,6 +49,8 @@ DeFi options markets are split across chains. The same call can be priced differ
 
    A fill that lands after its arb was abandoned is unwound too, so Barq is never left holding one leg.
 
+6. **Pay depositors.** The vault on Base owns the capital on both chains. Its share price counts the Base executor directly (cash plus open positions marked at the pool's quotes). The Unichain side is reported by Barq itself: every time the Unichain executor's value changes, it emits a `Nav` event, Barq reacts, and a callback delivers that value to the vault on Base. No bridge, no oracle, and the share price always reflects both chains.
+
 Latency is measured end to end. Each callback carries the origin quote's block timestamp, and each executor records the block timestamp of its fill.
 
 ## What's real and what's simulated
@@ -61,12 +65,17 @@ Calls are cash-settled in USDC and fully collateralized: a writer locks `cap` (5
 |---|---|---|
 | `src/Barq.sol` | Reactive Lasna | Reactive brain: surface, rules, impact guard, state machine |
 | `src/BarqExecutor.sol` | Base Sepolia, Unichain Sepolia | Executes legs from the callback proxy, reports outcomes, unwinds |
+| `src/BarqVault.sol` | Base Sepolia | Deposits and withdrawals, bqUSDC shares, share price across both chains via Barq's NAV relay |
 | `src/BarqPool.sol` | Base Sepolia, Unichain Sepolia | Minimal options AMM, 2 expiries x 4 strikes, price impact per trade |
 | `src/mocks/MockUSDC.sol` | both | Test USDC |
 
 Built on the Omni API: `SYSTEM.subscribe(...)`, `react(LogRecord) onlySystem`, `SYSTEM.requestCallbackV_1_0(...)`. The executors check both `msg.sender == callback proxy` and the injected reactive sender address.
 
-### Deployed addresses
+### Live run #1 (engine only, before the vault)
+
+The first live deployment proved the engine end to end. The addresses and transactions below are from that run.
+
+#### Deployed addresses
 
 | Contract | Address |
 |---|---|
@@ -78,7 +87,7 @@ Built on the Omni API: `SYSTEM.subscribe(...)`, `react(LogRecord) onlySystem`, `
 
 The pool and executor have the same address on both chains because they were deployed by the same wallet at the same nonces.
 
-### Full loop, live on testnet
+#### Full loop, live on testnet
 
 One quote moved on Unichain (near 190 call, 4.00 to 6.00). Barq traded the crease three times, until price impact closed the gap below what was worth trading. Each arb's legs filled on both chains 0 to 2 seconds after the quote that triggered them.
 
@@ -102,9 +111,11 @@ Arbs #2 and #3 were triggered by Barq's own previous fill: the fill moved the Un
 forge test
 ```
 
-**21 tests, 1,552 checked scenarios per run**, against a mocked Reactive system contract and callback proxies.
+**29 tests, 1,560 checked scenarios per run**, against a mocked Reactive system contract and callback proxies.
 
 **15 unit tests** cover each crease type end to end, the widest-crease choice, profit locked at every settlement price, failure, timeout and slippage unwinds, a one-chain arb aborting cleanly, the no-ping-pong guard, and access control.
+
+**8 vault tests** cover the Unichain value arriving on Base through Barq, opening the vault, deposits and withdrawals, depositors earning after Barq closes a crease, a late depositor buying in at the higher price without diluting earlier ones, withdrawals capped at Base liquidity, and only Barq being able to report the remote value.
 
 **6 property tests**, each fuzzed across 256 random markets, creases, failures and settlement prices:
 
@@ -129,7 +140,8 @@ Everything deploys from a phone with Node (Termux works).
 cd deploy
 npm install
 cp .env.example .env      # add PRIVATE_KEY
-node deploy.mjs           # 7 contracts across 3 chains, links executors to Barq
+node deploy.mjs           # 8 contracts across 3 chains, links everything, opens the vault
+node openvault.mjs        # only if deploy.mjs could not open the vault yet
 node seed.mjs             # same flat surface on both venues: Barq must stay idle
 node crease.mjs same      # Unichain near 190 call 4 -> 6: cross-chain same-strike arb
 node status.mjs           # full loop with explorer links and latency
@@ -148,7 +160,9 @@ Funding: Base Sepolia and Unichain Sepolia ETH for gas, plus Lasna REACT. To get
 
 ## Limits
 
-- Running costs on Lasna: every event Barq reacts to costs REACT, and the 10-block cron that catches silent sides runs about every 11 seconds. On testnet that adds up to roughly 2 REACT an hour before any trading. A reactive contract that runs out stops receiving events until it is refilled (`node topup.mjs`). A production version would use a slower cron or none, relying on the deadline check that already runs on every event.
+- Running costs on Lasna: every event Barq reacts to costs REACT. Live run #1 used a 10-block cron (about every 11 seconds) and burned roughly 2 REACT an hour before any trading, so the current version uses a 100-block cron (about every 110 seconds); the deadline check also runs on every event. A reactive contract that runs out stops receiving events until it is refilled (`node topup.mjs`).
+- The vault marks open positions at the pools' current quotes. On a real market that mark should come from a manipulation-resistant source (a TWAP or the executor's entry prices) before real money goes in.
+- Withdrawals are paid from Base liquidity. Capital working on Unichain counts in the share price but isn't instantly withdrawable on Base.
 
 - Pools are simulated venues; a production version would plug into real options AMMs on each chain.
 - Strikes must be equally spaced for the butterfly rule as written.

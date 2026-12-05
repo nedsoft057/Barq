@@ -7,7 +7,7 @@
 import { ethers } from "ethers";
 import { loadDeployments } from "../lib.mjs";
 
-const d = loadDeployments();
+const d = process.env.BARQ ? { barq: process.env.BARQ } : loadDeployments();
 const SYS = "0x8888888888888888888888888888888888888888";
 const RPC = { 84532: "http://127.0.0.1:8545", 1301: "http://127.0.0.1:8546", 5318007: "http://127.0.0.1:8547" };
 const PROXY = { 84532: "0x476F44b11F5C942c58f4c8E3d0300E5710743585", 1301: "0x775c9B990ADe401060B78D0e98684eEf8d2466C1" };

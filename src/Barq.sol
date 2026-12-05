@@ -28,7 +28,7 @@ interface IBarqExecutor {
  *           PENDING -> FAILING -> UNWINDING -> UNWOUND   one side failed, the filled side is reversed
  *           PENDING -> ABORTED                      nothing filled
  *         Executors report back with events Barq subscribes to. A timestamp deadline, checked on
- *         every event and on a cron tick, catches sides that never report.
+ *         every event and on a ~110s cron tick, catches sides that never report.
  */
 contract Barq is AbstractReactive {
     // ------------------------------------------------------------------ constants
@@ -37,12 +37,14 @@ contract Barq is AbstractReactive {
     uint8 internal constant NK = 4;
 
     address internal constant CRON_SOURCE = 0x0000000000000000000000000000000000fffFfF;
-    uint256 internal constant CRON10_TOPIC_0 = 0x04463f7c1651e6b9774d7f85c85bb94654e3c46ca79b0c16fb16d4183307b687;
+    /// @dev Every 100 Lasna blocks (~110s). A 10-block cron cost ~2 REACT/hour on testnet before any trading.
+    uint256 internal constant CRON100_TOPIC_0 = 0xb49937fb8970e19fd46d48f7e3fb00d659deac0347f79cd7cb542f0fc1503c70;
 
     uint256 internal constant QUOTE_T0 = uint256(keccak256("Quote(uint8,uint8,uint256,uint256)"));
     uint256 internal constant FILLED_T0 = uint256(keccak256("LegsFilled(uint256,uint8,uint256,uint256,int256,uint256)"));
     uint256 internal constant FAILED_T0 = uint256(keccak256("LegsFailed(uint256,uint8,uint256,uint256,bytes,uint256)"));
     uint256 internal constant UNWOUND_T0 = uint256(keccak256("LegsUnwound(uint256,uint8,bool,uint256,int256,uint256)"));
+    uint256 internal constant NAV_T0 = uint256(keccak256("Nav(uint256,uint256)"));
 
     uint8 public constant KIND_SAME_STRIKE = 1;
     uint8 public constant KIND_VERTICAL = 2;
@@ -92,6 +94,9 @@ contract Barq is AbstractReactive {
 
     address public immutable owner;
     Venue[2] public venues;
+
+    /// @notice The vault on venue 0's chain. Barq relays venue 1's executor NAV to it.
+    address public immutable vault;
     Params public params;
     bool public paused;
 
@@ -118,6 +123,7 @@ contract Barq is AbstractReactive {
     event UnwindDispatched(uint256 indexed arbId, uint8 indexed side, string why);
     event ArbUnwound(uint256 indexed arbId, uint8 indexed side, bool success, int256 cashFlow);
     event ArbAborted(uint256 indexed arbId, string why);
+    event NavRelayed(uint256 value, uint256 originTs);
     event InventoryShort(uint8 indexed venue, uint256 needed, uint256 available);
     event CreaseTooThin(uint8 indexed kind, uint8 expiry, uint8 strike, int256 edge, uint256 impactCost);
 
@@ -130,8 +136,9 @@ contract Barq is AbstractReactive {
 
     // ------------------------------------------------------------------ setup
 
-    constructor(Venue memory a, Venue memory b, Params memory p, uint256[2] memory inventory_) payable {
+    constructor(Venue memory a, Venue memory b, Params memory p, uint256[2] memory inventory_, address vault_) payable {
         owner = msg.sender;
+        vault = vault_;
         venues[0] = a;
         venues[1] = b;
         params = p;
@@ -144,7 +151,10 @@ contract Barq is AbstractReactive {
             SYSTEM.subscribe(ven.chainId, ven.executor, FAILED_T0, REACTIVE_IGNORE, REACTIVE_IGNORE, REACTIVE_IGNORE);
             SYSTEM.subscribe(ven.chainId, ven.executor, UNWOUND_T0, REACTIVE_IGNORE, REACTIVE_IGNORE, REACTIVE_IGNORE);
         }
-        SYSTEM.subscribe(block.chainid, CRON_SOURCE, CRON10_TOPIC_0, REACTIVE_IGNORE, REACTIVE_IGNORE, REACTIVE_IGNORE);
+        if (vault_ != address(0)) {
+            SYSTEM.subscribe(b.chainId, b.executor, NAV_T0, REACTIVE_IGNORE, REACTIVE_IGNORE, REACTIVE_IGNORE);
+        }
+        SYSTEM.subscribe(block.chainid, CRON_SOURCE, CRON100_TOPIC_0, REACTIVE_IGNORE, REACTIVE_IGNORE, REACTIVE_IGNORE);
     }
 
     // ------------------------------------------------------------------ reactive entry point
@@ -152,10 +162,15 @@ contract Barq is AbstractReactive {
     /// @inheritdoc IReactive
     function react(LogRecord calldata log_) external onlySystem {
         _checkTimeout();
-        if (log_.topic0 == CRON10_TOPIC_0) return;
+        if (log_.topic0 == CRON100_TOPIC_0) return;
 
         (bool known, uint8 v) = _venueOf(log_.chainId, log_.contractAddress);
         if (!known) return;
+
+        if (log_.topic0 == NAV_T0) {
+            if (v == 1 && log_.contractAddress == venues[1].executor && vault != address(0)) _relayNav(log_.data);
+            return;
+        }
 
         if (log_.topic0 == QUOTE_T0 && log_.contractAddress == venues[v].pool) {
             _onQuote(v, uint8(log_.topic1), uint8(log_.topic2), log_.data, log_.txHash);
@@ -249,6 +264,20 @@ contract Barq is AbstractReactive {
             a.status = Status.UNWOUND;
             if (activeArb == arbId) activeArb = 0;
         }
+    }
+
+    /// @dev Keeps the vault's share price honest across chains: the Unichain side's value, delivered to Base.
+    function _relayNav(bytes calldata data) internal {
+        (uint256 value, uint256 ts) = abi.decode(data, (uint256, uint256));
+        SYSTEM.requestCallbackV_1_0(
+            ISystemContract.CallbackConfiguration_V_1_0({
+                chainId: venues[0].chainId,
+                recipient: vault,
+                gasLimit: 200_000,
+                payload: abi.encodeWithSignature("reportRemote(address,uint256,uint256)", address(0), value, ts)
+            })
+        );
+        emit NavRelayed(value, ts);
     }
 
     function _checkTimeout() internal {

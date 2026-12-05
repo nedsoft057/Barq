@@ -130,22 +130,165 @@
     .cell .iv { font-size: 10px; }
   }
   @media (prefers-reduced-motion: reduce) { .cell { transition: none; } }
+
+  /* ---------- app shell ---------- */
+  .topbar { display: flex; align-items: center; gap: 24px; padding-bottom: 22px; border-bottom: 1px solid var(--ridge); }
+  .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--rain); }
+  .logo svg { width: 34px; height: 34px; }
+  .logo span { font-size: 26px; font-weight: 700; letter-spacing: -0.04em; }
+  .tabs { display: flex; gap: 4px; margin-left: 12px; }
+  .tabs button, .seg button { background: none; border: 0; color: var(--mist); font: 500 15px var(--sans); padding: 8px 14px; border-radius: 8px; cursor: pointer; }
+  .tabs button[aria-selected="true"] { color: var(--rain); background: var(--cloud); }
+  .connect { margin-left: auto; background: var(--rain); color: var(--night); border: 0; font: 600 14px var(--sans); padding: 10px 16px; border-radius: 10px; cursor: pointer; }
+  .connect.on { background: var(--cloud); color: var(--rain); border: 1px solid var(--ridge); font-family: var(--num); font-weight: 500; }
+
+  .hero { display: grid; grid-template-columns: 1.25fr 1fr; gap: 48px; align-items: end; margin-top: 44px; }
+  .hero h1 { font-size: 46px; line-height: 1.04; letter-spacing: -0.03em; margin: 0 0 16px; max-width: 14ch; }
+  .hero p { color: var(--mist); font-size: 17px; line-height: 1.55; margin: 0; max-width: 54ch; }
+  .price-card { background: var(--cloud); border: 1px solid var(--ridge); border-radius: 16px; padding: 22px 22px 12px; }
+  .price-card .lbl, .stats span, .position dt { color: var(--mist); font-size: 13px; }
+  .price-card b { display: block; font-family: var(--num); font-weight: 500; font-size: 44px; margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
+  .price-card .sub { color: var(--mist); font-size: 13px; }
+  .price-card .sub.up { color: var(--ok); }
+  #spark { width: 100%; height: 70px; margin-top: 12px; display: block; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin-top: 28px; border: 1px solid var(--ridge); border-radius: 14px; overflow: hidden; }
+  .stats > div { padding: 16px 18px; border-right: 1px solid var(--ridge); }
+  .stats > div:last-child { border-right: 0; }
+  .stats b { display: block; font-family: var(--num); font-weight: 500; font-size: 21px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .stats small { color: var(--mist); font-size: 12px; }
+  .bar { display: block; height: 4px; background: var(--uni); border-radius: 2px; margin-top: 8px; overflow: hidden; }
+  .bar em { display: block; height: 100%; background: var(--base); width: 50%; transition: width .6s; }
+
+  .me { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 28px; }
+  .me > *, .hero > * { min-width: 0; }
+  .position, .actions { background: var(--cloud); border: 1px solid var(--ridge); border-radius: 16px; padding: 22px; }
+  .position h2, .how h2 { margin: 0 0 14px; font-size: 18px; font-weight: 600; }
+  .pos-note { color: var(--mist); font-size: 13px; margin: 18px 0 0; }
+  .pos-empty { color: var(--mist); font-size: 15px; line-height: 1.5; }
+  .position dl { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin: 0; }
+  .position dd { margin: 4px 0 0; font-family: var(--num); font-size: 22px; font-variant-numeric: tabular-nums; }
+  #p-earned.up { color: var(--ok); }
+  .seg { display: inline-flex; background: var(--night); border-radius: 10px; padding: 3px; margin-bottom: 16px; }
+  .seg button[aria-selected="true"] { background: var(--cloud); color: var(--rain); }
+  .amt { display: block; font-size: 13px; color: var(--mist); }
+  .amt-row { display: flex; gap: 8px; margin: 6px 0; }
+  .amt input { flex: 1; min-width: 0; background: var(--night); border: 1px solid var(--ridge); border-radius: 10px; color: var(--rain); font: 500 22px var(--num); padding: 12px 14px; }
+  .amt input:focus { outline: 2px solid var(--base); outline-offset: 0; }
+  #max { background: none; border: 1px solid var(--ridge); color: var(--mist); border-radius: 10px; padding: 0 14px; font: 500 13px var(--sans); cursor: pointer; }
+  .primary { width: 100%; margin-top: 14px; background: var(--rain); color: var(--night); border: 0; border-radius: 12px; padding: 14px; font: 600 16px var(--sans); cursor: pointer; }
+  .primary:disabled { opacity: .45; cursor: default; }
+  .ghost { width: 100%; margin-top: 8px; background: none; border: 1px dashed var(--ridge); color: var(--mist); border-radius: 12px; padding: 11px; font: 500 14px var(--sans); cursor: pointer; }
+  .ghost:disabled { opacity: .45; cursor: default; }
+  .msg { min-height: 20px; margin: 12px 0 0; font-size: 13px; color: var(--mist); }
+  .msg a { color: var(--rain); }
+  .msg.err { color: var(--warn); }
+
+  .how { margin-top: 44px; }
+  .how ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; counter-reset: s; }
+  .how li { counter-increment: s; color: var(--mist); font-size: 14px; line-height: 1.5; border-top: 2px solid var(--ridge); padding-top: 14px; }
+  .how li::before { content: counter(s); display: block; font-family: var(--num); color: var(--bolt); margin-bottom: 8px; }
+  .how li b { display: block; color: var(--rain); font-size: 15px; margin-bottom: 4px; }
+
+  #view-engine header { margin-top: 36px; }
+  .eng-title { margin: 0; font-size: 26px; letter-spacing: -0.02em; }
+  .eng-sub { margin: 6px 0 0; color: var(--mist); font-size: 15px; max-width: 60ch; }
+
+  @media (max-width: 900px) {
+    .topbar { flex-wrap: wrap; gap: 12px; }
+    .tabs { order: 3; margin-left: 0; width: 100%; }
+    .hero, .me { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+    .hero h1 { font-size: 34px; }
+    .stats { grid-template-columns: 1fr 1fr; }
+    .stats > div:nth-child(2) { border-right: 0; }
+    .stats > div:nth-child(-n+2) { border-bottom: 1px solid var(--ridge); }
+    .how ol { grid-template-columns: 1fr 1fr; }
+  }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <div class="brand">
-      <svg viewBox="0 0 44 44" aria-hidden="true">
-        <!-- two surface ridges joined by a bolt -->
-        <path d="M3 30 L11 22 L17 27 L22 21" fill="none" stroke="#6b93ff" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
-        <path d="M22 21 L27 25 L33 18 L41 26" fill="none" stroke="#f27fd0" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
-        <path d="M25 3 L17 20 H24 L19 41 L30 16 H23 L28 3 Z" fill="#f7f1c4"/>
-      </svg>
-      <div>
-        <h1>Barq</h1>
-        <p>One options surface across Base and Unichain, kept arbitrage-free every second by a Reactive contract.</p>
+  <nav class="topbar">
+    <a class="logo" href="#vault" aria-label="Barq home">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><defs>
+        <path id="bq" d="M18 8 H56 a18.5 18.5 0 0 1 0 37 H18Z M18 47 H60 a22.5 22.5 0 0 1 0 45 H18Z M18 40 H40 V52 H18Z"/>
+        <clipPath id="bqa"><polygon points="0,0 62,0 58,8 36,52 52,52 40,92 36,100 0,100"/></clipPath>
+        <clipPath id="bqb"><polygon points="68.8,0 100,0 100,100 35.2,100 40,92 70,42 54,42 66,8"/></clipPath></defs>
+        <use href="#bq" fill="#5B8CFF" clip-path="url(#bqa)"/><use href="#bq" fill="#F27FD0" clip-path="url(#bqb)"/></svg>
+      <span>barq</span>
+    </a>
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tab-vault" aria-selected="true">Vault</button>
+      <button role="tab" id="tab-engine" aria-selected="false">Live engine</button>
+    </div>
+    <button class="connect" id="connect">Connect wallet</button>
+  </nav>
+
+  <main id="view-vault">
+    <section class="hero">
+      <div class="hero-copy">
+        <h1>Earn from options that are priced wrong.</h1>
+        <p>The same option often costs different amounts on Base and Unichain. Barq buys where it is cheap and sells where it is rich, on both chains within seconds, and every trade it makes can't lose at expiry. Deposit USDC and you own a share of what it earns.</p>
       </div>
+      <div class="price-card">
+        <span class="lbl">Share price</span>
+        <b id="h-price">-</b>
+        <span class="sub" id="h-change">USDC per bqUSDC</span>
+        <svg id="spark" viewBox="0 0 300 70" preserveAspectRatio="none" aria-label="Share price history"></svg>
+      </div>
+    </section>
+
+    <section class="stats">
+      <div><span>Vault value</span><b id="s-tvl">-</b></div>
+      <div><span>On Base</span><b id="s-base">-</b><i class="bar"><em id="s-basebar"></em></i></div>
+      <div><span>On Unichain, relayed by Barq</span><b id="s-uni">-</b><small id="s-uniage"></small></div>
+      <div><span>Withdrawable now</span><b id="s-liquid">-</b></div>
+    </section>
+
+    <section class="me">
+      <div class="position">
+        <h2>Your position</h2>
+        <div id="pos-empty" class="pos-empty">Connect a wallet on Base Sepolia to deposit and track what you earn.</div>
+        <dl id="pos" hidden>
+          <div><dt>Value</dt><dd id="p-value">-</dd></div>
+          <div><dt>Deposited</dt><dd id="p-principal">-</dd></div>
+          <div><dt>Earned</dt><dd id="p-earned">-</dd></div>
+          <div><dt>Shares</dt><dd id="p-shares">-</dd></div>
+          <div><dt>Your share of the vault</dt><dd id="p-share">-</dd></div>
+        </dl>
+        <p class="pos-note" id="pos-note" hidden>Your value updates every time Barq closes a crease on either chain.</p>
+      </div>
+      <div class="actions">
+        <div class="seg" role="tablist">
+          <button id="mode-dep" aria-selected="true">Deposit</button>
+          <button id="mode-wd" aria-selected="false">Withdraw</button>
+        </div>
+        <label class="amt"><span id="amt-label">Amount (USDC)</span>
+          <div class="amt-row"><input id="amt" inputmode="decimal" placeholder="0.00" autocomplete="off"><button id="max" type="button">Max</button></div>
+          <small id="amt-hint">Wallet: -</small>
+        </label>
+        <button class="primary" id="go" disabled>Connect wallet first</button>
+        <button class="ghost" id="faucet" disabled>Get 1,000 test USDC</button>
+        <p class="msg" id="msg" role="status"></p>
+      </div>
+    </section>
+
+    <section class="how">
+      <h2>How Barq earns</h2>
+      <ol>
+        <li><b>It watches two markets as one.</b> Barq lives on Reactive Network and reads every option price on Base and Unichain the moment it changes.</li>
+        <li><b>It spots prices that can't be right.</b> Four rules every option price must obey. When one breaks, there is free money on the table.</li>
+        <li><b>It trades both chains in seconds.</b> One buy, one sell, on different chains, each filled 0 to 2 seconds after the price moved. If one side fails, Barq undoes the other on its own.</li>
+        <li><b>The vault keeps score across chains.</b> Barq reports the Unichain side's value back to this vault, so the share price you see includes both chains.</li>
+      </ol>
+    </section>
+  </main>
+
+  <main id="view-engine" hidden>
+  <header>
+    <div>
+      <h2 class="eng-title">One surface across two chains</h2>
+      <p class="eng-sub">Live option prices on both venues, the four rules, and every trade Barq has made, with on-chain proof.</p>
     </div>
     <div class="vitals" aria-live="polite">
       <div class="vital"><b id="v-arbs">0</b><span>Creases fixed</span></div>
@@ -154,7 +297,6 @@
       <div class="vital"><b id="v-state"><span class="live-dot" id="dot"></span><span id="v-status">Connecting</span></b><span>Barq on Lasna</span></div>
     </div>
   </header>
-
   <div class="stage" id="stage">
     <div class="venue base">
       <h2><i></i>Base Sepolia <small id="spot-base"></small></h2>
@@ -175,6 +317,8 @@
     <p>Every arb Barq has run: the quote that creased the surface, the reactive transaction on Lasna, and the callbacks that filled on each chain. Latency is measured from the origin quote's block time to each fill's block time.</p>
     <div id="feed"><div class="empty">No creases yet. The surface is flat, so Barq is waiting.</div></div>
   </section>
+
+  </main>
 
   <footer>
     <span>Built by Favour for the Reactive Omni Buildathon.</span>
@@ -476,6 +620,201 @@ async function tick() {
   }
 }
 
+
+// --- vault ------------------------------------------------------------------------------
+const VAULT_ABI = [
+  "function positionOf(address) view returns (uint256 shares, uint256 value, uint256 principal, uint256 price, uint256 tvl, uint256 liquid)",
+  "function remoteNav() view returns (uint256)",
+  "function remoteUpdatedAt() view returns (uint256)",
+  "function initialized() view returns (bool)",
+  "function convertToShares(uint256) view returns (uint256)",
+  "function deposit(uint256) returns (uint256)",
+  "function withdraw(uint256) returns (uint256)",
+  "event Deposit(address indexed user, uint256 assets, uint256 shares, uint256 sharePrice)",
+  "event Withdraw(address indexed user, uint256 assets, uint256 shares, uint256 sharePrice)",
+  "event RemoteNav(uint256 value, uint256 originTs, uint256 sharePrice)",
+  "event Initialized(uint256 shares, uint256 assets)",
+];
+const USDC_ABI = [
+  "function balanceOf(address) view returns (uint256)",
+  "function allowance(address,address) view returns (uint256)",
+  "function approve(address,uint256) returns (bool)",
+  "function mint(address,uint256)",
+];
+const BASE_SEPOLIA = { chainId: "0x14a34", chainName: "Base Sepolia", nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 }, rpcUrls: ["https://sepolia.base.org"], blockExplorerUrls: ["https://sepolia.basescan.org"] };
+let vaultR, usdcR, user = null, signer = null, mode = "dep", pos = null, walletUsdc = 0n;
+const priceSeries = [];
+const fmtUsd = (x, d = 2) => Number(ethers.formatUnits(x, 6)).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+
+function showTab(which) {
+  const v = which !== "engine";
+  $("view-vault").hidden = !v;
+  $("view-engine").hidden = v;
+  $("tab-vault").setAttribute("aria-selected", v);
+  $("tab-engine").setAttribute("aria-selected", !v);
+  if (location.hash !== (v ? "#vault" : "#engine")) history.replaceState(null, "", v ? "#vault" : "#engine");
+}
+$("tab-vault").onclick = () => showTab("vault");
+$("tab-engine").onclick = () => showTab("engine");
+showTab(location.hash === "#engine" ? "engine" : "vault");
+
+function setMsg(text, isErr = false) {
+  $("msg").innerHTML = text;
+  $("msg").className = "msg" + (isErr ? " err" : "");
+}
+
+function drawSpark() {
+  const svg = $("spark");
+  if (priceSeries.length < 2) { svg.innerHTML = ""; return; }
+  const ys = priceSeries.map((p) => p.v);
+  let lo = Math.min(...ys), hi = Math.max(...ys);
+  if (hi - lo < 1e-7) { lo -= 0.0001; hi += 0.0001; }
+  const pts = priceSeries.map((p, i) => [ (i / (priceSeries.length - 1)) * 300, 64 - ((p.v - lo) / (hi - lo)) * 58 ]);
+  const d = "M" + pts.map((q) => q.map((n) => n.toFixed(1)).join(",")).join(" L");
+  svg.innerHTML = `<defs><linearGradient id="sg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#7fd6a8" stop-opacity=".25"/><stop offset="1" stop-color="#7fd6a8" stop-opacity="0"/></linearGradient></defs>
+    <path d="${d} L300,70 L0,70 Z" fill="url(#sg)"/><path d="${d}" fill="none" stroke="#7fd6a8" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
+}
+
+async function vaultTick() {
+  if (!vaultR) return;
+  const who = user || ethers.ZeroAddress;
+  const [p, remote, remoteAt, inited] = await Promise.all([vaultR.positionOf(who), vaultR.remoteNav(), vaultR.remoteUpdatedAt(), vaultR.initialized()]);
+  pos = p;
+  const price = Number(p.price) / 1e6;
+  $("h-price").textContent = price.toFixed(6);
+  const first = priceSeries.length ? priceSeries[0].v : 1;
+  const ch = ((price / first) - 1) * 100;
+  $("h-change").textContent = ch > 0 ? `+${ch.toFixed(4)}% since launch, from fixed mispricings` : "USDC per bqUSDC";
+  $("h-change").className = "sub" + (ch > 0 ? " up" : "");
+  if (!priceSeries.length || priceSeries[priceSeries.length - 1].v !== price) { priceSeries.push({ v: price }); drawSpark(); }
+
+  const tvl = p.tvl, onUni = remote, onBase = tvl > onUni ? tvl - onUni : 0n;
+  $("s-tvl").textContent = fmtUsd(tvl) + " USDC";
+  $("s-base").textContent = fmtUsd(onBase);
+  $("s-uni").textContent = fmtUsd(onUni);
+  $("s-basebar").style.width = tvl > 0n ? `${Number((onBase * 1000n) / tvl) / 10}%` : "50%";
+  const age = remoteAt > 0n ? Math.max(0, Math.round(Date.now() / 1000 - Number(remoteAt))) : null;
+  $("s-uniage").textContent = age === null ? "waiting for first report" : age < 120 ? `updated ${age}s ago` : `updated ${Math.round(age / 60)} min ago`;
+  $("s-liquid").textContent = fmtUsd(p.liquid);
+
+  if (user) {
+    walletUsdc = await usdcR.balanceOf(user);
+    $("pos-empty").hidden = true;
+    $("pos").hidden = false;
+    $("pos-note").hidden = false;
+    $("p-value").textContent = fmtUsd(p.value);
+    $("p-principal").textContent = fmtUsd(p.principal);
+    let earned = p.value - p.principal;
+    if (earned < 0n && earned > -100n) earned = 0n; // share rounding dust
+    $("p-earned").textContent = (earned > 0n ? "+" : earned < 0n ? "-" : "") + fmtUsd(earned >= 0n ? earned : -earned, 4);
+    $("p-share").textContent = p.tvl > 0n ? (Number((p.value * 1000000n) / p.tvl) / 10000).toFixed(4) + "%" : "-";
+    $("p-earned").className = earned > 0n ? "up" : "";
+    $("p-shares").textContent = fmtUsd(p.shares, 4);
+    $("amt-hint").textContent = mode === "dep" ? `Wallet: ${fmtUsd(walletUsdc)} USDC` : `Your position: ${fmtUsd(p.value)} USDC`;
+  }
+  $("go").disabled = !user || !inited;
+  if (user) $("go").textContent = !inited ? "Vault opens after first relay" : mode === "dep" ? "Deposit" : "Withdraw";
+}
+
+async function loadPriceHistory() {
+  try {
+    delete logCursor["base" + vaultR.target];
+    const logs = await pullLogs("base", vaultR, cfg.startBlocks.base);
+    priceSeries.length = 0;
+    priceSeries.push({ v: 1 });
+    for (const e of logs) if (e.args && e.args.sharePrice !== undefined) priceSeries.push({ v: Number(e.args.sharePrice) / 1e6 });
+    drawSpark();
+  } catch {}
+}
+
+async function connect() {
+  if (!window.ethereum) {
+    setMsg("No wallet found. Open this page inside your wallet app's browser (for example MetaMask → Browser).", true);
+    return;
+  }
+  try {
+    const bp = new ethers.BrowserProvider(window.ethereum);
+    await bp.send("eth_requestAccounts", []);
+    const net = await bp.getNetwork();
+    if (net.chainId !== 84532n) {
+      try { await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: BASE_SEPOLIA.chainId }] }); }
+      catch (e) { if (e.code === 4902) await window.ethereum.request({ method: "wallet_addEthereumChain", params: [BASE_SEPOLIA] }); else throw e; }
+    }
+    signer = await new ethers.BrowserProvider(window.ethereum).getSigner();
+    user = await signer.getAddress();
+    $("connect").textContent = user.slice(0, 6) + "…" + user.slice(-4);
+    $("connect").classList.add("on");
+    $("faucet").disabled = false;
+    setMsg("");
+    window.ethereum.on?.("accountsChanged", () => location.reload());
+    window.ethereum.on?.("chainChanged", () => location.reload());
+    await vaultTick();
+  } catch (e) {
+    setMsg("Couldn't connect: " + (e.shortMessage || e.message), true);
+  }
+}
+$("connect").onclick = () => (user ? null : connect());
+
+function setMode(m) {
+  mode = m;
+  $("mode-dep").setAttribute("aria-selected", m === "dep");
+  $("mode-wd").setAttribute("aria-selected", m === "wd");
+  $("amt").value = "";
+  vaultTick();
+}
+$("mode-dep").onclick = () => setMode("dep");
+$("mode-wd").onclick = () => setMode("wd");
+$("max").onclick = () => {
+  if (!user || !pos) return;
+  $("amt").value = mode === "dep" ? ethers.formatUnits(walletUsdc, 6) : ethers.formatUnits(pos.value, 6);
+};
+
+const txLink = (h) => `<a href="https://sepolia.basescan.org/tx/${h}" target="_blank" rel="noopener">view on Basescan</a>`;
+
+$("faucet").onclick = async () => {
+  try {
+    setMsg("Minting 1,000 test USDC…");
+    const tx = await new ethers.Contract(cfg.usdc, USDC_ABI, signer).mint(user, 1000_000000n);
+    await tx.wait();
+    setMsg(`Minted 1,000 test USDC. ${txLink(tx.hash)}`);
+    vaultTick();
+  } catch (e) { setMsg("Mint failed: " + (e.shortMessage || e.message), true); }
+};
+
+$("go").onclick = async () => {
+  let amount;
+  try { amount = ethers.parseUnits(($("amt").value || "0").trim(), 6); } catch { setMsg("Enter an amount like 250 or 99.5", true); return; }
+  if (amount <= 0n) { setMsg("Enter an amount first.", true); return; }
+  const vault = new ethers.Contract(cfg.vault, VAULT_ABI, signer);
+  try {
+    if (mode === "dep") {
+      if (amount > walletUsdc) { setMsg("That's more USDC than your wallet holds. Use the test USDC button first.", true); return; }
+      const usdc = new ethers.Contract(cfg.usdc, USDC_ABI, signer);
+      if ((await usdc.allowance(user, cfg.vault)) < amount) {
+        setMsg("Step 1 of 2: approve USDC…");
+        await (await usdc.approve(cfg.vault, amount)).wait();
+      }
+      setMsg("Step 2 of 2: depositing…");
+      const tx = await vault.deposit(amount);
+      await tx.wait();
+      setMsg(`Deposited ${fmtUsd(amount)} USDC. It's trading capital now. ${txLink(tx.hash)}`);
+    } else {
+      let shares = amount >= pos.value ? pos.shares : await vaultR.convertToShares(amount);
+      if (shares > pos.shares) shares = pos.shares;
+      setMsg("Withdrawing…");
+      const tx = await vault.withdraw(shares);
+      await tx.wait();
+      setMsg(`Withdrawn. ${txLink(tx.hash)}`);
+    }
+    $("amt").value = "";
+    vaultTick();
+    loadPriceHistory();
+  } catch (e) {
+    const m = e.shortMessage || e.message || "";
+    setMsg((mode === "dep" ? "Deposit" : "Withdrawal") + " failed: " + (m.includes("NotEnoughLiquidity") ? "not enough USDC on Base right now. Try a smaller amount." : m), true);
+  }
+};
+
 async function boot() {
   const q = new URLSearchParams(location.search);
   cfg = await (await fetch(q.get("config") || "config.json", { cache: "no-store" })).json();
@@ -489,6 +828,16 @@ async function boot() {
     return { spot: usd(c.spot), expiries: c.exp.map(Number), strikes: c.k.map((x) => usd(x)) };
   }));
   try { const pr = await barq.params(); cfg.minEdge = usd(pr.minEdge); cfg.impactBps = Number(pr.impactBps); } catch {}
+  if (cfg.vault) {
+    vaultR = new ethers.Contract(cfg.vault, VAULT_ABI, prov.base);
+    usdcR = new ethers.Contract(cfg.usdc, USDC_ABI, prov.base);
+    await loadPriceHistory();
+    await vaultTick().catch(() => {});
+    setInterval(() => vaultTick().catch(() => {}), cfg.pollMs || 3000);
+    setInterval(() => loadPriceHistory(), 30000);
+  } else {
+    $("go").textContent = "Vault not deployed yet";
+  }
   await tick();
   setInterval(tick, cfg.pollMs || 2000);
 }

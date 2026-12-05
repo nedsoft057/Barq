@@ -22,6 +22,9 @@ contract BarqExecutor is AbstractPayer {
     /// @notice Address of the Barq reactive contract on Reactive Network. Set once after deployment.
     address public barq;
 
+    /// @notice The vault whose depositors fund this executor. Set once; only on the vault's chain.
+    address public vault;
+
     /// @notice Chaos switch for demos: the next leg batch is reported as failed, as if liquidity vanished.
     bool public failNext;
 
@@ -49,7 +52,10 @@ contract BarqExecutor is AbstractPayer {
         int256 cashFlow,
         uint256 usdcBalance
     );
+    /// @notice Net asset value of this executor: cash plus open option positions marked at the pool's quotes.
+    event Nav(uint256 value, uint256 timestamp);
     event BarqSet(address barq);
+    event VaultSet(address vault);
     event ChaosArmed(bool armed);
 
     error NotOwner();
@@ -83,6 +89,47 @@ contract BarqExecutor is AbstractPayer {
         emit BarqSet(barq_);
     }
 
+    function setVault(address vault_) external onlyOwner {
+        if (vault != address(0)) revert AlreadySet();
+        vault = vault_;
+        emit VaultSet(vault_);
+    }
+
+    /// @notice Sends capital back to the vault (to pay a withdrawal) or to the owner.
+    function release(address to, uint256 amount) external {
+        if (msg.sender != vault && msg.sender != owner) revert NotOwner();
+        usdc.transfer(to, amount);
+    }
+
+    /// @notice Emits the current NAV so Barq can relay it to the vault on the other chain.
+    function pokeNav() external {
+        emit Nav(nav(), block.timestamp);
+    }
+
+    /// @notice Cash plus every open position, marked at the pool's current premium (or its payoff once settled).
+    function nav() public view returns (uint256 value) {
+        value = _bal();
+        uint256 cap_ = pool.cap();
+        for (uint8 e = 0; e < 2; e++) {
+            bool done = pool.settled(e);
+            uint256 sp = done ? pool.settlePrice(e) : 0;
+            for (uint8 k = 0; k < 4; k++) {
+                uint256 l = pool.longOf(address(this), e, k);
+                uint256 s = pool.shortOf(address(this), e, k);
+                if (l == 0 && s == 0) continue;
+                uint256 v;
+                if (done) {
+                    uint256 kk = pool.strikes(k);
+                    v = sp > kk ? sp - kk : 0;
+                } else {
+                    v = pool.premiumOf(e, k);
+                }
+                if (v > cap_) v = cap_;
+                value += l * v + s * (cap_ - v);
+            }
+        }
+    }
+
     function armChaos(bool armed) external onlyOwner {
         failNext = armed;
         emit ChaosArmed(armed);
@@ -113,6 +160,7 @@ contract BarqExecutor is AbstractPayer {
         } catch (bytes memory reason) {
             emit LegsFailed(arbId, side, originTs, block.timestamp, reason, _bal());
         }
+        emit Nav(nav(), block.timestamp);
     }
 
     /// @notice Reverses a side that filled when the other side did not. No price limits: getting flat beats waiting.
@@ -127,6 +175,7 @@ contract BarqExecutor is AbstractPayer {
         } catch {
             emit LegsUnwound(arbId, side, false, block.timestamp, 0, _bal());
         }
+        emit Nav(nav(), block.timestamp);
     }
 
     /// @dev External so it can be wrapped in try/catch for all-or-nothing execution. Only callable by itself.
