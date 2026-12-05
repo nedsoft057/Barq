@@ -391,22 +391,35 @@ async function strike(arbId) {
 }
 
 // --- data -----------------------------------------------------------------------------
+const STEP = {};
 async function pullLogs(chainKey, contract, from) {
   const p = prov[chainKey];
   const latest = await p.getBlockNumber();
-  const start = logCursor[chainKey + contract.target] ?? from;
-  if (start > latest) return [];
+  const key = chainKey + contract.target;
+  let start = logCursor[key] ?? from;
   const out = [];
-  for (let f = start; f <= latest; f += 9000) {
-    const t = Math.min(f + 8999, latest);
-    const raw = await p.getLogs({ address: contract.target, fromBlock: f, toBlock: t });
+  let step = STEP[chainKey] ?? 5000;
+  while (start <= latest) {
+    const t = Math.min(start + step - 1, latest);
+    let raw;
+    try {
+      raw = await p.getLogs({ address: contract.target, fromBlock: start, toBlock: t });
+    } catch (e) {
+      const msg = JSON.stringify(e.info ?? "") + (e.message ?? "");
+      const m = msg.match(/limited to a (\d+) range/) || msg.match(/(\d+) block range/);
+      const next = m ? Number(m[1]) : Math.floor(step / 2);
+      if (next >= step || step <= 1) throw e;
+      step = STEP[chainKey] = next;
+      continue;
+    }
     for (const l of raw) {
       let d = null;
       try { d = contract.interface.parseLog(l); } catch {}
       if (d) out.push({ name: d.name, args: d.args, tx: l.transactionHash });
     }
+    start = t + 1;
+    logCursor[key] = start;
   }
-  logCursor[chainKey + contract.target] = latest + 1;
   return out;
 }
 

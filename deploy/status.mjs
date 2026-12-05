@@ -14,20 +14,34 @@ const STATUS = ["NONE", "PENDING", "DONE", "FAILING", "UNWINDING", "UNWOUND", "A
 const SIDE = { 0: "base", 1: "uni" };
 const CHAIN_BY_ID = { 84532: "base", 1301: "uni", 5318007: "lasna" };
 
+// Public RPCs cap eth_getLogs ranges (Base Sepolia: 200 blocks). Start wide and shrink to whatever the RPC allows.
+const STEP = {};
 async function logsOf(chainKey, address, abiName, fromBlock) {
   const p = wallet(chainKey).provider;
   const iface = new ethers.Interface(artifact(abiName).abi);
   const latest = await p.getBlockNumber();
   const out = [];
-  const step = 9000;
-  for (let from = fromBlock; from <= latest; from += step + 1) {
-    const to = Math.min(from + step, latest);
-    const raw = await p.getLogs({ address, fromBlock: from, toBlock: to });
-    for (const l of raw) {
-      try {
-        out.push({ ...iface.parseLog(l), tx: l.transactionHash, block: l.blockNumber });
-      } catch {}
+  let step = STEP[chainKey] ?? 5000;
+  let from = fromBlock;
+  while (from <= latest) {
+    const to = Math.min(from + step - 1, latest);
+    let raw;
+    try {
+      raw = await p.getLogs({ address, fromBlock: from, toBlock: to });
+    } catch (e) {
+      const msg = JSON.stringify(e.info ?? "") + (e.message ?? "");
+      const m = msg.match(/limited to a (\d+) range/) || msg.match(/(\d+) block range/);
+      const next = m ? Number(m[1]) : Math.floor(step / 2);
+      if (next >= step || step <= 1) throw e;
+      step = STEP[chainKey] = next;
+      continue;
     }
+    for (const l of raw) {
+      let d = null;
+      try { d = iface.parseLog(l); } catch {}
+      if (d) out.push({ name: d.name, args: d.args, tx: l.transactionHash, block: l.blockNumber });
+    }
+    from = to + 1;
   }
   return out;
 }

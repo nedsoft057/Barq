@@ -66,17 +66,27 @@ Built on the Omni API: `SYSTEM.subscribe(...)`, `react(LogRecord) onlySystem`, `
 
 ### Deployed addresses
 
-| | Address |
+| Contract | Address |
 |---|---|
-| Barq (Lasna) | `TBD` |
-| BarqPool (Base Sepolia) | `TBD` |
-| BarqExecutor (Base Sepolia) | `TBD` |
-| BarqPool (Unichain Sepolia) | `TBD` |
-| BarqExecutor (Unichain Sepolia) | `TBD` |
+| Barq (Reactive Lasna) | [`0x40645f650531065FCA654F471f75AE2A6e95C1D5`](https://lasna.reactscan.net/address/0x40645f650531065FCA654F471f75AE2A6e95C1D5) |
+| BarqPool (Base Sepolia) | [`0xe644d39DF28a87e1f679EB3368dA149f27B35a7D`](https://sepolia.basescan.org/address/0xe644d39DF28a87e1f679EB3368dA149f27B35a7D) |
+| BarqExecutor (Base Sepolia) | [`0xf15cF526D40cCA9e9b29d3b265d6E51B7F0cf890`](https://sepolia.basescan.org/address/0xf15cF526D40cCA9e9b29d3b265d6E51B7F0cf890) |
+| BarqPool (Unichain Sepolia) | [`0xe644d39DF28a87e1f679EB3368dA149f27B35a7D`](https://sepolia.uniscan.xyz/address/0xe644d39DF28a87e1f679EB3368dA149f27B35a7D) |
+| BarqExecutor (Unichain Sepolia) | [`0xf15cF526D40cCA9e9b29d3b265d6E51B7F0cf890`](https://sepolia.uniscan.xyz/address/0xf15cF526D40cCA9e9b29d3b265d6E51B7F0cf890) |
 
-### Full-loop transactions
+The pool and executor have the same address on both chains because they were deployed by the same wallet at the same nonces.
 
-Paste the output of `node status.mjs` here: origin quote → Barq reactive tx → fills on each chain, plus one forced failure and its unwind.
+### Full loop, live on testnet
+
+One quote moved on Unichain (near 190 call, 4.00 to 6.00). Barq traded the crease three times, until price impact closed the gap below what was worth trading. Each arb's legs filled on both chains 0 to 2 seconds after the quote that triggered them.
+
+| Arb | Crease | Origin quote | Barq on Lasna | Fill on Base | Fill on Unichain | Origin to fill |
+|---|---|---|---|---|---|---|
+| #1 | Same strike, edge 2.00 | [Unichain](https://sepolia.uniscan.xyz/tx/0x36f4ccf85ade66cd55feeaa574d383c87d4cbb2d68f2aee16dfd8bdce7948982) | [react](https://lasna.reactscan.net/tx/0x5bef776669048bf99014937093ad8b2285e7b302e70d490ac58558c191f6930d) | [buy](https://sepolia.basescan.org/tx/0xb74097da93a8f2975056df02b8080c15f95dc22559ee4d4c008fe0df5fd84004) | [sell](https://sepolia.uniscan.xyz/tx/0x3604614891a223d7574900122361050b8f619aa534c2daf44b543fcda5e9b959) | 0s / 2s |
+| #2 | Same strike, edge 1.50 | [Unichain](https://sepolia.uniscan.xyz/tx/0x3604614891a223d7574900122361050b8f619aa534c2daf44b543fcda5e9b959) | [react](https://lasna.reactscan.net/tx/0xab69f99824567256392a9b86ad496f2592b76d92c9c972c4c3c06b8206ed43da) | [buy](https://sepolia.basescan.org/tx/0xbe1d168c542843921889eb0f0bfb6324e20f40e2fbf28993de5639414d15e536) | [sell](https://sepolia.uniscan.xyz/tx/0xfad04db4b73ae5e2cad4065e7eac16c9534d05ddc9131ff14e0e19bde273e7bf) | 1s / 2s |
+| #3 | Same strike, edge 1.00 | [Unichain](https://sepolia.uniscan.xyz/tx/0xfad04db4b73ae5e2cad4065e7eac16c9534d05ddc9131ff14e0e19bde273e7bf) | [react](https://lasna.reactscan.net/tx/0x7c3380dc97f625c20009a638eeefab06d26f1663f7a2445d54d209cdc0277bf8) | [buy](https://sepolia.basescan.org/tx/0x167105a0a932792c59b8ef2632fe45a5735b4e8c2514d37a30b10e9114e5b754) | [sell](https://sepolia.uniscan.xyz/tx/0xbfb54eda3fd73b939188b0c3b3e8882038c3ebd8284d132d60773f1a11b03ffa) | 1s / 2s |
+
+Arbs #2 and #3 were triggered by Barq's own previous fill: the fill moved the Unichain quote, Barq saw the surface was still creased, and traded again.
 
 ## Tests
 
