@@ -3,502 +3,249 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Barq · options priced right, on every chain</title>
-<meta name="description" content="Barq is a vault that earns from mispriced options across Base and Unichain. A Reactive contract finds the gap and trades both chains within seconds.">
+<title>Barq · Catch the gap between chains</title>
+<meta name="description" content="The same token can have different prices on different blockchains. Barq watches live Uniswap pools on Base and Unichain and trades the difference, on both chains, in seconds.">
 <link rel="icon" href="mark.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
-  :root {
-    --bg: #f4f7ff; --card: #ffffff; --line: #e1e8f7; --ink: #0d1530; --mist: #66718f;
-    --blue: #2f6bff; --blue-soft: #e3ecff; --pink: #e65bbd; --pink-soft: #fde8f6; --ok: #12a46b;
-    --sans: "Instrument Sans", system-ui, sans-serif; --num: "IBM Plex Mono", ui-monospace, monospace;
-  }
+  :root { --ink:#0b1533; --mist:#5f6b8a; --line:#e3eaf8; --bg:#f6f8fe; --blue:#2f6bff; --pink:#e65bbd; --ok:#10a36a;
+          --sans:"Plus Jakarta Sans",system-ui,sans-serif; --num:"IBM Plex Mono",ui-monospace,monospace; }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
-  a { color: inherit; }
-  a:focus-visible, button:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
-  .wrap { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:var(--sans); -webkit-font-smoothing:antialiased; }
+  a { color:inherit; }
+  a:focus-visible, button:focus-visible { outline:2px solid var(--blue); outline-offset:3px; }
+  .wrap { max-width:1180px; margin:0 auto; padding:0 20px; }
 
-  /* nav */
-  nav { position: sticky; top: 0; z-index: 10; background: rgba(244,247,255,.82); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
-  nav .wrap { display: flex; align-items: center; gap: 28px; height: 64px; }
-  .logo { display: flex; align-items: center; gap: 9px; text-decoration: none; }
-  .logo img { width: 28px; height: 28px; }
-  .logo b { font-size: 22px; letter-spacing: -0.04em; }
-  .links { display: flex; gap: 22px; font-size: 14px; color: var(--mist); }
-  .links a { text-decoration: none; }
-  .links a:hover { color: var(--ink); }
-  .cta { margin-left: auto; background: var(--ink); color: #fff; text-decoration: none; font-weight: 600; font-size: 14px; padding: 10px 16px; border-radius: 999px; }
+  .hero { margin:14px; border-radius:32px; overflow:hidden; position:relative; color:#fff;
+          background:radial-gradient(900px 500px at 50% -10%, #8fb2ff 0%, transparent 60%), linear-gradient(180deg,#3b78ff 0%,#2a5ff0 55%,#4f86ff 100%); }
+  .hero::before, .hero::after { content:""; position:absolute; border-radius:40px; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.14); transform:rotate(-14deg); }
+  .hero::before { width:360px; height:360px; left:-120px; top:160px; }
+  .hero::after { width:300px; height:300px; right:-90px; top:60px; transform:rotate(18deg); }
+  nav { position:relative; z-index:2; display:flex; align-items:center; gap:22px; padding:18px 22px; }
+  .logo { display:flex; align-items:center; gap:9px; text-decoration:none; font-weight:800; font-size:22px; letter-spacing:-.04em; }
+  .logo img { width:30px; height:30px; background:#fff; border-radius:9px; padding:3px; }
+  .links { display:flex; gap:20px; font-size:14px; opacity:.9; }
+  .links a { text-decoration:none; }
+  .nav-cta { margin-left:auto; background:#0b1533; color:#fff; text-decoration:none; font-weight:600; font-size:14px; padding:10px 16px; border-radius:999px; }
+  .hero-in { position:relative; z-index:2; text-align:center; padding:46px 20px 0; }
+  .chip { display:inline-flex; align-items:center; gap:8px; background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.28); border-radius:999px; padding:6px 12px 6px 8px; font-size:13px; backdrop-filter:blur(6px); }
+  .chip i { width:8px; height:8px; border-radius:50%; background:#7dffc4; box-shadow:0 0 0 4px rgba(125,255,196,.2); }
+  .hero h1 { font-size:clamp(40px,6.6vw,78px); line-height:1.02; letter-spacing:-.045em; margin:20px auto 14px; max-width:12ch; font-weight:800; }
+  .hero p { font-size:18px; line-height:1.55; max-width:52ch; margin:0 auto; color:rgba(255,255,255,.88); }
+  .ctas { display:flex; gap:10px; justify-content:center; margin-top:26px; flex-wrap:wrap; }
+  .btn { display:inline-flex; align-items:center; gap:8px; padding:13px 20px; border-radius:999px; font-weight:700; font-size:15px; text-decoration:none; }
+  .btn.white { background:#fff; color:var(--ink); }
+  .btn.ghost { background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.35); color:#fff; }
 
-  /* hero */
-  .hero { text-align: center; padding: 72px 0 24px; }
-  .pill { display: inline-flex; align-items: center; gap: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px 6px 8px; font-size: 13px; color: var(--mist); }
-  .pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 4px rgba(18,164,107,.15); }
-  .hero h1 { font-size: clamp(40px, 6.4vw, 76px); line-height: 1.02; letter-spacing: -0.045em; margin: 22px auto 18px; max-width: 13ch; font-weight: 700; }
-  .hero p { font-size: 18px; line-height: 1.55; color: var(--mist); max-width: 56ch; margin: 0 auto; }
-  .hero .btns { display: flex; gap: 10px; justify-content: center; margin-top: 28px; flex-wrap: wrap; }
-  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 13px 20px; border-radius: 999px; font-weight: 600; font-size: 15px; text-decoration: none; }
-  .btn.dark { background: var(--blue); color: #fff; box-shadow: 0 10px 30px -10px rgba(47,107,255,.6); }
-  .btn.light { background: var(--card); border: 1px solid var(--line); }
+  .cards { position:relative; display:grid; grid-template-columns:1fr 1.15fr 1fr; gap:18px; max-width:980px; margin:74px auto 0; padding:0 20px; align-items:end; }
+  .glass { background:linear-gradient(180deg,rgba(255,255,255,.94),rgba(255,255,255,.8)); color:var(--ink); border:1px solid rgba(255,255,255,.9); border-radius:22px 22px 0 0; padding:18px 18px 22px; box-shadow:0 30px 60px -30px rgba(11,21,51,.45); backdrop-filter:blur(10px); text-align:left; position:relative; }
+  .glass.mid { padding-bottom:30px; }
+  .row { display:flex; align-items:center; gap:10px; }
+  .tok { position:relative; width:38px; height:38px; flex:none; }
+  .tok img.t { width:38px; height:38px; border-radius:50%; }
+  .tok img.c { position:absolute; right:-4px; bottom:-4px; width:18px; height:18px; border-radius:50%; border:2px solid #fff; background:#fff; }
+  .lbl { font-size:12px; color:var(--mist); }
+  .name { font-weight:700; font-size:15px; }
+  .price { font-family:var(--num); font-size:30px; letter-spacing:-.02em; margin:14px 0 4px; }
+  .tag { display:inline-block; font-size:12px; font-weight:600; padding:4px 9px; border-radius:999px; }
+  .tag.buy { background:#e6eeff; color:#1f4fd1; } .tag.sell { background:#fde6f5; color:#a02c7f; } .tag.ok { background:#e5f7ef; color:#0b7a50; }
+  .spark { width:100%; height:40px; margin-top:10px; }
+  .mid .big { font-family:var(--num); font-size:40px; color:var(--ok); margin:10px 0 6px; letter-spacing:-.03em; }
+  .legs { display:grid; gap:8px; margin-top:14px; }
+  .leg { display:flex; justify-content:space-between; align-items:center; gap:10px; background:#f3f6fd; border-radius:12px; padding:9px 11px; font-size:13px; }
+  .leg span { display:flex; align-items:center; gap:7px; }
+  .leg img { width:16px; height:16px; border-radius:50%; }
+  .leg b { font-family:var(--num); font-weight:500; }
+  .bolt { position:absolute; left:50%; top:-40px; width:64px; height:64px; margin-left:-32px; background:#fff; border-radius:18px; padding:8px; box-shadow:0 14px 30px -10px rgba(11,21,51,.45); animation:zap 3.2s ease-in-out infinite; }
+  @keyframes zap { 0%,58%,100% { transform:scale(.94); } 64%,78% { transform:scale(1.08); box-shadow:0 0 0 10px rgba(255,255,255,.35), 0 14px 30px -10px rgba(11,21,51,.45); } }
 
-  .stage { margin: 48px auto 0; max-width: 980px; background: linear-gradient(180deg, #fff, #f8faff); border: 1px solid var(--line); border-radius: 28px; padding: 26px; box-shadow: 0 40px 80px -40px rgba(47,107,255,.35); }
-  .stage-head { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--mist); padding: 0 6px 12px; }
-  .legend { display: flex; gap: 16px; }
-  .legend span::before { content: ""; display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; background: var(--c); }
-  #hero-svg { width: 100%; height: auto; display: block; }
-  .stage-foot { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 14px; }
-  .chip { background: var(--bg); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; text-align: left; }
-  .chip span { display: block; font-size: 12px; color: var(--mist); }
-  .chip b { font-family: var(--num); font-weight: 500; font-size: 20px; }
+  .built { text-align:center; padding:48px 0 8px; }
+  .built h2 { font-size:20px; margin:0 0 18px; letter-spacing:-.02em; color:var(--mist); font-weight:600; }
+  .pills { display:flex; justify-content:center; gap:12px; flex-wrap:wrap; }
+  .pill { display:inline-flex; align-items:center; gap:8px; background:#fff; border:1px solid var(--line); border-radius:999px; padding:9px 14px; font-weight:600; font-size:14px; }
+  .pill img { width:20px; height:20px; border-radius:50%; }
 
-  .strip { display: flex; justify-content: center; gap: 36px; flex-wrap: wrap; color: var(--mist); font-size: 14px; padding: 40px 0 8px; }
-  .strip b { color: var(--ink); font-weight: 600; }
+  section.s { padding:88px 0 0; text-align:center; }
+  .kick { display:inline-flex; align-items:center; gap:6px; font-size:13px; color:var(--blue); background:#e6eeff; padding:5px 11px; border-radius:999px; font-weight:600; }
+  .s h2 { font-size:clamp(30px,4.2vw,46px); letter-spacing:-.035em; line-height:1.08; margin:14px auto 12px; max-width:20ch; }
+  .s h2 em { font-style:normal; color:var(--blue); }
+  .s .lede { color:var(--mist); font-size:17px; line-height:1.6; max-width:56ch; margin:0 auto; }
 
-  /* sections */
-  section.block { padding: 88px 0 0; }
-  .kicker { display: inline-block; font-size: 13px; color: var(--blue); background: var(--blue-soft); padding: 5px 10px; border-radius: 999px; }
-  .block h2 { font-size: clamp(30px, 4vw, 46px); letter-spacing: -0.035em; line-height: 1.06; margin: 14px 0 12px; max-width: 18ch; }
-  .block .lede { color: var(--mist); font-size: 17px; line-height: 1.6; max-width: 58ch; margin: 0; }
-  .split { display: grid; grid-template-columns: 1fr 1.1fr; gap: 48px; align-items: center; }
-  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 22px; box-shadow: 0 30px 60px -40px rgba(13,21,48,.25); }
-  .panel svg { width: 100%; height: auto; display: block; }
-  .steps { list-style: none; margin: 26px 0 0; padding: 0; display: grid; gap: 14px; }
-  .steps li { display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: start; font-size: 15px; color: var(--mist); line-height: 1.5; }
-  .steps li b { display: block; color: var(--ink); }
-  .steps .n { width: 34px; height: 34px; border-radius: 10px; background: var(--blue-soft); color: var(--blue); font: 500 14px var(--num); display: grid; place-items: center; }
+  .three { display:grid; grid-template-columns:repeat(3,1fr); gap:18px; margin-top:38px; text-align:left; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:24px; padding:22px; box-shadow:0 24px 50px -36px rgba(11,21,51,.3); }
+  .card .ill { height:150px; border-radius:16px; background:linear-gradient(180deg,#eef3ff,#f8faff); margin-bottom:16px; overflow:hidden; }
+  .card .ill svg { width:100%; height:100%; display:block; }
+  .card h3 { margin:0 0 6px; font-size:18px; letter-spacing:-.01em; }
+  .card p { margin:0; color:var(--mist); font-size:14.5px; line-height:1.55; }
+  .card.hl { background:linear-gradient(180deg,#3b78ff,#2a5ff0); color:#fff; border-color:transparent; transform:translateY(-10px); }
+  .card.hl p { color:rgba(255,255,255,.85); } .card.hl .ill { background:rgba(255,255,255,.12); }
+  .card .ico { width:44px; height:44px; border-radius:14px; background:#e6eeff; display:grid; place-items:center; font-size:20px; margin-bottom:14px; }
 
-  .rules { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 34px; }
-  .rule { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 18px; }
-  .rule svg { width: 100%; height: 110px; display: block; background: var(--bg); border-radius: 14px; }
-  .rule h3 { margin: 14px 0 4px; font-size: 16px; }
-  .rule p { margin: 0; color: var(--mist); font-size: 14px; line-height: 1.5; }
+  .vault { margin-top:38px; background:#fff; border:1px solid var(--line); border-radius:28px; padding:26px; box-shadow:0 30px 60px -40px rgba(11,21,51,.3); }
+  .vault svg { width:100%; height:auto; display:block; }
 
-  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 34px; }
-  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 22px; }
-  .stat b { display: block; font: 500 34px var(--num); letter-spacing: -0.02em; }
-  .stat span { color: var(--mist); font-size: 14px; line-height: 1.45; display: block; margin-top: 6px; }
+  .band { display:grid; grid-template-columns:repeat(3,1fr); gap:18px; margin-top:38px; }
+  .band div { background:#fff; border:1px solid var(--line); border-radius:22px; padding:22px; text-align:left; }
+  .band b { display:block; font-size:clamp(30px,3.6vw,44px); letter-spacing:-.04em; }
+  .band span { color:var(--mist); font-size:14px; line-height:1.5; }
 
-  .proof { margin-top: 30px; background: var(--card); border: 1px solid var(--line); border-radius: 22px; overflow: hidden; }
-  .proof table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  .proof th, .proof td { padding: 14px 18px; text-align: left; border-bottom: 1px solid var(--line); }
-  .proof th { color: var(--mist); font-weight: 500; font-size: 13px; background: #fafbff; }
-  .proof tr:last-child td { border-bottom: 0; }
-  .proof a { font-family: var(--num); font-size: 13px; color: var(--blue); text-decoration: none; }
-  .tag { font-size: 12px; padding: 3px 8px; border-radius: 999px; background: var(--blue-soft); color: var(--blue); }
-  .tag.warn { background: #fff0ea; color: #c4471f; }
+  .proof { margin-top:24px; background:#fff; border:1px solid var(--line); border-radius:22px; overflow:auto; text-align:left; }
+  .proof table { width:100%; border-collapse:collapse; font-size:14px; min-width:640px; }
+  .proof th, .proof td { padding:14px 18px; border-bottom:1px solid var(--line); }
+  .proof th { color:var(--mist); font-weight:600; font-size:13px; background:#fafbff; }
+  .proof tr:last-child td { border-bottom:0; }
+  .proof a { color:var(--blue); font-family:var(--num); font-size:13px; text-decoration:none; }
 
-  .final { margin: 96px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-  .final .panel h3 { font-size: 24px; letter-spacing: -0.02em; margin: 6px 0 8px; }
-  .final .panel p { color: var(--mist); margin: 0 0 18px; line-height: 1.55; }
-  footer { margin-top: 96px; background: var(--ink); color: #c9d1e8; padding: 48px 0 40px; }
-  footer .wrap { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 24px; }
-  footer h4 { color: #fff; font-size: 14px; margin: 0 0 12px; }
-  footer a { display: block; text-decoration: none; font-size: 14px; color: #c9d1e8; margin-bottom: 8px; }
-  footer a:hover { color: #fff; }
-  footer p { font-size: 13px; color: #8d97b5; line-height: 1.6; margin: 10px 0 0; }
-
-  /* motion */
-  .flow { stroke-dasharray: 4 7; animation: dash 1.2s linear infinite; }
-  @keyframes dash { to { stroke-dashoffset: -22; } }
-  .pulse { animation: pulse 2.4s ease-out infinite; transform-box: fill-box; transform-origin: center; }
-  @keyframes pulse { 0% { opacity: .55; transform: scale(1); } 100% { opacity: 0; transform: scale(2.2); } }
-  .blink { animation: blink 4s ease-in-out infinite; }
-  @keyframes blink { 0%, 38% { opacity: 0; } 42%, 70% { opacity: 1; } 78%, 100% { opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { .flow, .pulse, .blink { animation: none; } .blink { opacity: 1; } }
-
-  @media (max-width: 900px) {
-    .links { display: none; }
-    .split, .final { grid-template-columns: 1fr; gap: 28px; }
-    .rules, .stats { grid-template-columns: 1fr 1fr; }
-    .stage { padding: 14px; border-radius: 20px; }
-    .stage-foot { grid-template-columns: 1fr; }
-    .proof { overflow-x: auto; }
-    .proof table { min-width: 640px; }
-    footer .wrap { grid-template-columns: 1fr 1fr; }
+  .final { margin:96px 14px 0; border-radius:32px; background:radial-gradient(700px 300px at 50% 0%, #8fb2ff 0%, transparent 65%), linear-gradient(180deg,#2a5ff0,#3b78ff); color:#fff; text-align:center; padding:64px 20px; }
+  .final h2 { font-size:clamp(30px,4.4vw,50px); letter-spacing:-.04em; margin:0 0 12px; }
+  .final p { color:rgba(255,255,255,.85); margin:0 auto 24px; max-width:48ch; line-height:1.6; }
+  footer { padding:40px 0 48px; color:var(--mist); font-size:14px; }
+  footer .wrap { display:flex; justify-content:space-between; gap:20px; flex-wrap:wrap; }
+  footer a { text-decoration:none; margin-right:16px; }
+  .flow { stroke-dasharray:4 7; animation:dash 1.2s linear infinite; } @keyframes dash { to { stroke-dashoffset:-22; } }
+  @media (prefers-reduced-motion: reduce) { .flow, .bolt { animation:none; } }
+  @media (max-width: 860px) {
+    .links { display:none; }
+    .cards { grid-template-columns:1fr; max-width:420px; gap:12px; margin-top:52px; }
+    .glass { border-radius:22px; } .cards .glass:not(.mid) { display:none; }
+    .hero .cards { padding-bottom:20px; }
+    .three, .band { grid-template-columns:1fr; } .card.hl { transform:none; }
+    .hero { margin:8px; border-radius:24px; } .final { margin:64px 8px 0; border-radius:24px; }
   }
-
-  .tabs-sec { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 40px; margin-top: 34px; align-items: start; }
-  .tablist { display: grid; gap: 0; border-top: 1px solid var(--line); }
-  .tablist button { text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 16px 4px; cursor: pointer; font: inherit; color: var(--mist); }
-  .tablist button b { display: block; font-size: 18px; font-weight: 600; color: var(--mist); }
-  .tablist button span { display: none; font-size: 14px; line-height: 1.5; margin-top: 6px; }
-  .tablist button[aria-selected="true"] b { color: var(--ink); }
-  .tablist button[aria-selected="true"] span { display: block; }
-  .tabstage { background: #eef2fb; border-radius: 24px; padding: 28px; min-height: 360px; display: grid; place-items: center; }
-  .tabstage > div { width: 100%; }
-  .tabstage svg { width: 100%; height: auto; display: block; }
-  .tabstage [hidden] { display: none; }
-  .band { margin-top: 96px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; border-top: 1px solid var(--line); padding-top: 28px; }
-  .band b { display: block; font-size: clamp(34px, 4vw, 52px); letter-spacing: -0.04em; font-weight: 600; }
-  .band span { color: var(--mist); font-size: 14px; line-height: 1.5; display: block; max-width: 30ch; margin-top: 6px; }
-  .quote { margin-top: 80px; background: radial-gradient(800px 300px at 50% 120%, #1b3a8a 0%, #0d1530 60%); color: #fff; border-radius: 28px; padding: 72px 24px; text-align: center; }
-  .quote p { font-size: clamp(26px, 3.4vw, 40px); letter-spacing: -0.03em; line-height: 1.2; margin: 0 auto; max-width: 24ch; font-weight: 500; }
-  .quote small { display: block; color: #9fb0d9; margin-top: 18px; font-size: 14px; }
-  @media (max-width: 900px) { .tabs-sec, .band { grid-template-columns: 1fr; } .tabstage { min-height: 0; padding: 16px; } }
 </style>
 </head>
 <body>
-<nav>
-  <div class="wrap">
-    <a class="logo" href="/"><img src="mark.svg" alt=""><b>barq</b></a>
-    <div class="links">
-      <a href="#how">How it works</a>
-      <a href="#rules">The rules</a>
-      <a href="#vault">Vault</a>
-      <a href="#proof">Proof</a>
-      <a href="https://github.com/nedsoft057/Barq">GitHub</a>
-    </div>
-    <a class="cta" href="/app/">Open app</a>
-  </div>
-</nav>
 
-<header class="hero wrap">
-  <span class="pill"><i></i>Live on Base Sepolia, Unichain Sepolia and Reactive Lasna</span>
-  <h1>Options priced right, on every chain.</h1>
-  <p>The same option often costs a different amount on Base and on Unichain. Barq spots the gap, trades both chains within seconds, and every trade it makes can't lose at expiry. Deposit USDC and earn a share of every gap it closes.</p>
-  <div class="btns">
-    <a class="btn dark" href="/app/">Deposit in the vault</a>
-    <a class="btn light" href="/app/#engine">Watch the engine live</a>
+<header class="hero">
+  <nav>
+    <a class="logo" href="/"><img src="mark.svg" alt="">barq</a>
+    <div class="links"><a href="#how">How it works</a><a href="#safety">Safety</a><a href="#vault">Vault</a><a href="#proof">Proof</a><a href="https://github.com/nedsoft057/Barq">GitHub</a></div>
+    <a class="nav-cta" href="/app/">Open app</a>
+  </nav>
+  <div class="hero-in">
+    <span class="chip"><i></i>Trading live Uniswap pools on Base and Unichain testnets</span>
+    <h1>Catch the gap between chains.</h1>
+    <p>The same token can trade at a different price on different blockchains. Barq watches both markets and, the moment they disagree, buys on the cheaper chain and sells on the pricier one. In seconds.</p>
+    <div class="ctas"><a class="btn white" href="/app/">Try Barq on testnet</a><a class="btn ghost" href="#how">See how it works</a></div>
   </div>
-
-  <div class="stage" aria-label="Animation: the same option's price on two chains drifts apart, then Barq trades and the prices snap back together">
-    <div class="stage-head">
-      <div class="legend"><span style="--c:#2f6bff">Base price</span><span style="--c:#e65bbd">Unichain price</span></div>
-      <span id="hero-state">Watching both chains</span>
+  <div class="cards" aria-label="Example: ETH priced differently on Base and Unichain, Barq catches the gap">
+    <div class="glass">
+      <div class="row"><span class="tok"><img class="t" src="img/eth.png" alt="ETH"><img class="c" src="img/base.png" alt="Base"></span><div><div class="name">ETH on Base</div><div class="lbl">Uniswap v3 pool</div></div></div>
+      <div class="price">$3,260</div><span class="tag buy">Cheaper: buy here</span>
+      <svg class="spark" viewBox="0 0 200 40" aria-hidden="true"><path d="M0 26 L30 24 L60 28 L90 22 L120 25 L150 21 L200 23" fill="none" stroke="#2f6bff" stroke-width="2.5"/></svg>
     </div>
-    <svg id="hero-svg" viewBox="0 0 900 300" role="img" aria-hidden="true">
-      <defs>
-        <linearGradient id="gap" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#2f6bff" stop-opacity=".12"/><stop offset="1" stop-color="#e65bbd" stop-opacity=".12"/></linearGradient>
-      </defs>
-      <g stroke="#e9eef9" stroke-width="1">
-        <line x1="0" y1="60" x2="900" y2="60"/><line x1="0" y1="120" x2="900" y2="120"/><line x1="0" y1="180" x2="900" y2="180"/><line x1="0" y1="240" x2="900" y2="240"/>
-      </g>
-      <path id="gap-fill" fill="url(#gap)"/>
-      <path id="line-base" fill="none" stroke="#2f6bff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
-      <path id="line-uni" fill="none" stroke="#e65bbd" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
-      <g id="bolt" opacity="0">
-        <path d="M0 0 L-16 44 H-2 L-12 88 L18 34 H4 L14 0Z" fill="#2f6bff"/>
-      </g>
-      <g id="tags" font-family="IBM Plex Mono, monospace" font-size="13">
-        <g id="tag-base"><rect rx="8" width="96" height="26" fill="#2f6bff"/><text x="10" y="17" fill="#fff" id="tag-base-t">4.00</text></g>
-        <g id="tag-uni"><rect rx="8" width="96" height="26" fill="#e65bbd"/><text x="10" y="17" fill="#fff" id="tag-uni-t">4.00</text></g>
-      </g>
-    </svg>
-    <div class="stage-foot">
-      <div class="chip"><span>Gap Barq is watching</span><b id="chip-gap">0.00 USDC</b></div>
-      <div class="chip"><span>Quote to fill, measured live</span><b>0 to 2 s</b></div>
-      <div class="chip"><span>Earned by the vault in this loop</span><b id="chip-earn">+0.00</b></div>
+    <div class="glass mid">
+      <img class="bolt" src="mark.svg" alt="" aria-hidden="true">
+      <div class="lbl">Gap caught</div>
+      <div class="big">+$13.22</div>
+      <span class="tag ok">Both sides filled in 3s</span>
+      <div class="legs">
+        <div class="leg"><span><img src="img/base.png" alt="">Bought 0.0005 ETH</span><b>$1.70</b></div>
+        <div class="leg"><span><img src="img/unichain.png" alt="">Sold 0.0005 ETH</span><b>$14.92</b></div>
+      </div>
     </div>
-  </div>
-
-  <div class="strip">
-    <span><b>2</b> chains traded as one market</span>
-    <span><b>4</b> no-arbitrage rules checked on every quote</span>
-    <span><b>1,560</b> test scenarios per run</span>
-    <span><b>0</b> servers or bots</span>
+    <div class="glass">
+      <div class="row"><span class="tok"><img class="t" src="img/eth.png" alt="ETH"><img class="c" src="img/unichain.png" alt="Unichain"></span><div><div class="name">ETH on Unichain</div><div class="lbl">Uniswap v3 pool</div></div></div>
+      <div class="price">$29,900</div><span class="tag sell">Pricier: sell here</span>
+      <svg class="spark" viewBox="0 0 200 40" aria-hidden="true"><path d="M0 18 L30 16 L60 20 L90 14 L120 17 L150 12 L200 15" fill="none" stroke="#e65bbd" stroke-width="2.5"/></svg>
+    </div>
   </div>
 </header>
 
-<main class="wrap">
+<div class="wrap">
+  <div class="built">
+    <h2>Real markets, real tokens</h2>
+    <div class="pills">
+      <span class="pill"><img src="img/base.png" alt="">Base Sepolia</span>
+      <span class="pill"><img src="img/unichain.png" alt="">Unichain Sepolia</span>
+      <span class="pill">🦄 Uniswap v3</span>
+      <span class="pill"><img src="img/eth.png" alt="">WETH</span>
+      <span class="pill"><img src="img/usdc.png" alt="">USDC</span>
+      <span class="pill">⚡ Reactive Network</span>
+    </div>
+  </div>
 
-
-  <section class="block" id="does">
-    <span class="kicker">What Barq does</span>
-    <h2>Watch. Spot. Trade. Recover. Pay.</h2>
-    <div class="tabs-sec">
-      <div class="tablist" role="tablist">
-        <button role="tab" aria-selected="true" data-t="0"><b>Watch</b><span>Every option price on Base and Unichain arrives at Barq the moment it changes. Two markets become one surface of 16 prices.</span></button>
-        <button role="tab" aria-selected="false" data-t="1"><b>Spot</b><span>On every quote Barq checks four rules no fair price can break, across both chains, and picks the widest gap.</span></button>
-        <button role="tab" aria-selected="false" data-t="2"><b>Trade</b><span>It sends a buy to the cheap chain and a sell to the rich one. Both fill within seconds, with price limits on every leg.</span></button>
-        <button role="tab" aria-selected="false" data-t="3"><b>Recover</b><span>If one side fails or goes silent, Barq reverses the side that filled. It never holds half a trade.</span></button>
-        <button role="tab" aria-selected="false" data-t="4"><b>Pay</b><span>The gap Barq captures lands in the vault. Your bqUSDC share price rises, counted across both chains.</span></button>
+  <section class="s" id="how">
+    <span class="kick">How it works</span>
+    <h2>One token. Two chains. <em>Different prices.</em></h2>
+    <p class="lede">Each blockchain is its own market, so prices drift apart. Barq connects them, with no bot and no server, using Reactive Network.</p>
+    <div class="three">
+      <div class="card">
+        <div class="ill"><svg viewBox="0 0 300 150" aria-hidden="true"><path d="M20 100 L70 92 L120 104 L170 88 L220 96 L270 84" fill="none" stroke="#2f6bff" stroke-width="3"/><path d="M20 52 L70 44 L120 54 L170 32 L220 40 L270 28" fill="none" stroke="#e65bbd" stroke-width="3"/><circle cx="270" cy="84" r="6" fill="#2f6bff"/><circle cx="270" cy="28" r="6" fill="#e65bbd"/><circle cx="270" cy="84" r="6" fill="#2f6bff" opacity=".4"><animate attributeName="r" values="6;16;6" dur="2s" repeatCount="indefinite"/><animate attributeName="opacity" values=".4;0;.4" dur="2s" repeatCount="indefinite"/></circle><circle cx="270" cy="28" r="6" fill="#e65bbd" opacity=".4"><animate attributeName="r" values="6;16;6" dur="2s" begin="1s" repeatCount="indefinite"/><animate attributeName="opacity" values=".4;0;.4" dur="2s" begin="1s" repeatCount="indefinite"/></circle></svg></div>
+        <h3>1. Watch both markets</h3><p>Every swap on the Base and Unichain pools reaches Barq the moment it happens.</p>
       </div>
-      <div class="tabstage" aria-live="polite">
-        <div data-p="0">
-          <svg viewBox="0 0 520 320" aria-label="Two grids of option prices, one per chain, merging into one surface" font-family="IBM Plex Mono, monospace" font-size="12">
-            <g transform="translate(20 40)"><text y="-12" fill="#1f4fd1" font-family="Instrument Sans">Base</text>
-              <g fill="#fff" stroke="#d7e1f7"><rect width="44" height="34" rx="8"/><rect x="50" width="44" height="34" rx="8"/><rect x="100" width="44" height="34" rx="8"/><rect x="150" width="44" height="34" rx="8"/><rect y="40" width="44" height="34" rx="8"/><rect x="50" y="40" width="44" height="34" rx="8"/><rect x="100" y="40" width="44" height="34" rx="8"/><rect x="150" y="40" width="44" height="34" rx="8"/></g>
-              <g fill="#0d1530"><text x="8" y="22">19.0</text><text x="58" y="22">12.0</text><text x="108" y="22">7.00</text><text x="158" y="22">4.00</text><text x="8" y="62">25.0</text><text x="58" y="62">18.5</text><text x="108" y="62">13.0</text><text x="158" y="62">9.00</text></g></g>
-            <g transform="translate(20 190)"><text y="-12" fill="#9b2f7d" font-family="Instrument Sans">Unichain</text>
-              <g fill="#fff" stroke="#f3cfe7"><rect width="44" height="34" rx="8"/><rect x="50" width="44" height="34" rx="8"/><rect x="100" width="44" height="34" rx="8"/><rect x="150" width="44" height="34" rx="8" stroke="#e65bbd" stroke-width="2"/><rect y="40" width="44" height="34" rx="8"/><rect x="50" y="40" width="44" height="34" rx="8"/><rect x="100" y="40" width="44" height="34" rx="8"/><rect x="150" y="40" width="44" height="34" rx="8"/></g>
-              <g fill="#0d1530"><text x="8" y="22">19.0</text><text x="58" y="22">12.0</text><text x="108" y="22">7.00</text><text x="158" y="22" fill="#e65bbd">6.00</text><text x="8" y="62">25.0</text><text x="58" y="62">18.5</text><text x="108" y="62">13.0</text><text x="158" y="62">9.00</text></g></g>
-            <path d="M220 80 C 290 80, 290 160, 340 160" fill="none" stroke="#2f6bff" stroke-width="2" class="flow"/>
-            <path d="M220 230 C 290 230, 290 160, 340 160" fill="none" stroke="#e65bbd" stroke-width="2" class="flow"/>
-            <rect x="340" y="120" width="160" height="80" rx="18" fill="#0d1530"/><text x="420" y="155" fill="#fff" text-anchor="middle" font-family="Instrument Sans" font-size="14" font-weight="600">One surface</text><text x="420" y="175" fill="#9fb0d9" text-anchor="middle">16 prices · live</text>
-          </svg>
-        </div>
-        <div data-p="1" hidden>
-          <svg viewBox="0 0 520 320" aria-label="Four rule checks, one fails" font-family="Instrument Sans, sans-serif" font-size="14">
-            <g transform="translate(40 40)">
-              <rect width="440" height="52" rx="14" fill="#fff"/><text x="20" y="32" fill="#0d1530">Same option, same price</text><g transform="translate(380 14)"><rect width="44" height="24" rx="12" fill="#fff0ea"/><text x="10" y="17" fill="#c4471f" font-size="12">gap</text></g>
-              <rect y="64" width="440" height="52" rx="14" fill="#fff"/><text x="20" y="96" fill="#0d1530">Higher strike, lower price</text><g transform="translate(380 78)"><rect width="44" height="24" rx="12" fill="#e9f8f1"/><text x="13" y="17" fill="#0b7a50" font-size="12">ok</text></g>
-              <rect y="128" width="440" height="52" rx="14" fill="#fff"/><text x="20" y="160" fill="#0d1530">The curve bends one way</text><g transform="translate(380 142)"><rect width="44" height="24" rx="12" fill="#e9f8f1"/><text x="13" y="17" fill="#0b7a50" font-size="12">ok</text></g>
-              <rect y="192" width="440" height="52" rx="14" fill="#fff"/><text x="20" y="224" fill="#0d1530">More time, more value</text><g transform="translate(380 206)"><rect width="44" height="24" rx="12" fill="#e9f8f1"/><text x="13" y="17" fill="#0b7a50" font-size="12">ok</text></g>
-              <rect width="440" height="52" rx="14" fill="none" stroke="#e65bbd" stroke-width="2" class="blink"/>
-            </g>
-            <text x="40" y="306" fill="#66718f" font-size="12">Widest gap: Unichain near 190 call at 6.00 vs Base at 4.00 · edge 2.00 USDC</text>
-          </svg>
-        </div>
-        <div data-p="2" hidden>
-          <svg viewBox="0 0 520 320" aria-label="Barq sends a buy to Base and a sell to Unichain" font-family="Instrument Sans, sans-serif">
-            <path id="tb" d="M260 160 C 330 160, 340 70, 420 70" fill="none" stroke="#c9d6f5" stroke-width="2"/>
-            <path id="tu" d="M260 160 C 330 160, 340 250, 420 250" fill="none" stroke="#f3cfe7" stroke-width="2"/>
-            <circle r="7" fill="#2f6bff"><animateMotion dur="1.8s" repeatCount="indefinite"><mpath href="#tb"/></animateMotion></circle>
-            <circle r="7" fill="#e65bbd"><animateMotion dur="2.4s" repeatCount="indefinite"><mpath href="#tu"/></animateMotion></circle>
-            <rect x="130" y="126" width="130" height="68" rx="18" fill="#0d1530"/><text x="195" y="156" fill="#fff" text-anchor="middle" font-weight="600">Barq</text><text x="195" y="176" fill="#9fb0d9" text-anchor="middle" font-size="12">2 callbacks</text>
-            <g transform="translate(400 40)"><rect width="110" height="60" rx="14" fill="#e3ecff"/><text x="14" y="26" fill="#1f4fd1" font-size="13">BUY · Base</text><text x="14" y="46" fill="#0d1530" font-family="IBM Plex Mono" font-size="13">4.00 · 1s</text></g>
-            <g transform="translate(400 220)"><rect width="110" height="60" rx="14" fill="#fde8f6"/><text x="14" y="26" fill="#9b2f7d" font-size="13">SELL · Unichain</text><text x="14" y="46" fill="#0d1530" font-family="IBM Plex Mono" font-size="13">6.00 · 2s</text></g>
-            <text x="20" y="306" fill="#66718f" font-size="12">Each leg carries a price limit. Locked in: 2.00 USDC, whatever the stock does.</text>
-          </svg>
-        </div>
-        <div data-p="3" hidden>
-          <svg viewBox="0 0 520 320" aria-label="State machine: pending, one side fails, unwinding, unwound" font-family="Instrument Sans, sans-serif" font-size="13">
-            <g transform="translate(20 130)">
-              <rect width="100" height="48" rx="12" fill="#fff"/><text x="50" y="29" text-anchor="middle" fill="#0d1530">PENDING</text>
-              <path d="M100 24 H140" stroke="#c9d6f5" stroke-width="2" class="flow"/>
-              <rect x="140" width="110" height="48" rx="12" fill="#fff0ea"/><text x="195" y="29" text-anchor="middle" fill="#c4471f">ONE SIDE FAILED</text>
-              <path d="M250 24 H290" stroke="#e0583a" stroke-width="2" class="flow"/>
-              <rect x="290" width="100" height="48" rx="12" fill="#0d1530"/><text x="340" y="29" text-anchor="middle" fill="#fff">UNWINDING</text>
-              <path d="M390 24 H420" stroke="#12a46b" stroke-width="2" class="flow"/>
-              <rect x="420" width="80" height="48" rx="12" fill="#e9f8f1" class="blink"/><text x="460" y="29" text-anchor="middle" fill="#0b7a50">FLAT</text>
-            </g>
-            <text x="20" y="90" fill="#0d1530" font-size="15" font-weight="600">Live on testnet, arb #4</text>
-            <text x="20" y="110" fill="#66718f" font-size="12">Unichain failed on purpose · Base had filled · Barq sold Base back</text>
-            <text x="20" y="240" fill="#66718f" font-size="12">Deadlines are timestamps, checked on every event and a ~110s cron.</text>
-          </svg>
-        </div>
-        <div data-p="4" hidden>
-          <svg viewBox="0 0 520 320" aria-label="Share price chart rising" font-family="Instrument Sans, sans-serif">
-            <rect x="20" y="20" width="480" height="280" rx="18" fill="#fff"/>
-            <text x="44" y="56" fill="#66718f" font-size="13">bqUSDC share price</text>
-            <text x="44" y="88" fill="#0d1530" font-size="28" font-family="IBM Plex Mono" id="pay-price">1.000000</text>
-            <path d="M44 260 L120 258 L170 240 L230 236 L300 212 L360 206 L420 180 L476 170" fill="none" stroke="#2f6bff" stroke-width="3" stroke-linecap="round" stroke-dasharray="600" stroke-dashoffset="600"><animate attributeName="stroke-dashoffset" values="600;0;0" keyTimes="0;.6;1" dur="4s" repeatCount="indefinite"/></path>
-            <g font-size="11" fill="#66718f"><text x="166" y="230">gap closed</text><text x="296" y="202">gap closed</text><text x="416" y="170">gap closed</text></g>
-          </svg>
-        </div>
+      <div class="card hl">
+        <div class="ill"><svg viewBox="0 0 300 150" aria-hidden="true"><rect x="28" y="40" width="104" height="70" rx="14" fill="#fff"/><text x="80" y="68" text-anchor="middle" font-size="12" fill="#5f6b8a" font-family="Plus Jakarta Sans">Base</text><text x="80" y="92" text-anchor="middle" font-size="18" fill="#0b1533" font-family="IBM Plex Mono">$3,260</text><rect x="168" y="40" width="104" height="70" rx="14" fill="#fff"/><text x="220" y="68" text-anchor="middle" font-size="12" fill="#5f6b8a" font-family="Plus Jakarta Sans">Unichain</text><text x="220" y="92" text-anchor="middle" font-size="18" fill="#0b1533" font-family="IBM Plex Mono">$29,900</text><path d="M136 75 H164" stroke="#fff" stroke-width="3" class="flow"/><rect x="118" y="118" width="64" height="22" rx="11" fill="#7dffc4"/><text x="150" y="133" text-anchor="middle" font-size="11" fill="#0b1533" font-family="Plus Jakarta Sans" font-weight="700">gap ≥ 2%</text></svg></div>
+        <h3>2. Spot the difference</h3><p>When the same token is cheaper on one chain by more than 2%, Barq knows there's a gap worth catching.</p>
+      </div>
+      <div class="card">
+        <div class="ill"><svg viewBox="0 0 300 150" aria-hidden="true"><path id="g1" d="M150 75 C 190 75, 200 38, 262 38" fill="none" stroke="#c9d6f5" stroke-width="2"/><path id="g2" d="M150 75 C 190 75, 200 112, 262 112" fill="none" stroke="#f6cfe9" stroke-width="2"/><circle r="6" fill="#2f6bff"><animateMotion dur="1.6s" repeatCount="indefinite"><mpath href="#g1"/></animateMotion></circle><circle r="6" fill="#e65bbd"><animateMotion dur="2.2s" repeatCount="indefinite"><mpath href="#g2"/></animateMotion></circle><rect x="64" y="52" width="88" height="46" rx="14" fill="#0b1533"/><text x="108" y="80" text-anchor="middle" font-size="14" fill="#fff" font-family="Plus Jakarta Sans" font-weight="700">Barq</text><text x="240" y="28" font-size="11" fill="#1f4fd1" font-family="Plus Jakarta Sans">buy</text><text x="240" y="132" font-size="11" fill="#a02c7f" font-family="Plus Jakarta Sans">sell</text></svg></div>
+        <h3>3. Trade both sides at once</h3><p>Buy on the cheaper chain, sell on the pricier one. Both swaps land within seconds.</p>
       </div>
     </div>
   </section>
 
-  <section class="block split" id="how">
-    <div>
-      <span class="kicker">How it works</span>
-      <h2>One brain, two chains, one loop.</h2>
-      <p class="lede">Barq is a Reactive contract. It doesn't poll and it doesn't run on a server: Reactive Network delivers every price change to it, and it answers with transactions on both chains.</p>
-      <ol class="steps">
-        <li><span class="n">1</span><div><b>A price moves</b>An option quote changes on Unichain.</div></li>
-        <li><span class="n">2</span><div><b>Barq reacts on Lasna</b>It merges both chains into one surface and checks the rules.</div></li>
-        <li><span class="n">3</span><div><b>Both sides fill</b>A buy on the cheap chain and a sell on the rich one, 0 to 2 seconds after the quote moved.</div></li>
-      </ol>
+  <section class="s" id="safety">
+    <span class="kick">Safety</span>
+    <h2>Never stuck with <em>half a trade.</em></h2>
+    <p class="lede">Two chains can't settle in one transaction. So if one side fails, Barq automatically reverses the side that went through.</p>
+    <div class="three">
+      <div class="card"><div class="ico">🔐</div><h3>Only Barq can trade</h3><p>Every order is checked twice: it must arrive through Reactive's callback proxy, and come from Barq itself.</p></div>
+      <div class="card"><div class="ico">↩️</div><h3>Undo on failure</h3><p>If the sell fails on one chain, the buy on the other is swapped straight back. Proven live on testnet.</p></div>
+      <div class="card"><div class="ico">🎯</div><h3>Reacts to the market, not itself</h3><p>Barq ignores its own swaps and only acts on outside trades, so it can't chase its own tail.</p></div>
     </div>
-    <div class="panel" aria-label="Animation of the loop between Unichain, Reactive Lasna and Base">
-      <svg viewBox="0 0 520 360" role="img" aria-hidden="true" font-family="Instrument Sans, sans-serif">
-        <path id="p1" d="M110 90 C 200 90, 200 180, 260 180" fill="none" stroke="#c9d6f5" stroke-width="2"/>
-        <path id="p2" d="M260 180 C 330 180, 330 90, 410 90" fill="none" stroke="#c9d6f5" stroke-width="2"/>
-        <path id="p3" d="M260 180 C 330 180, 330 270, 410 270" fill="none" stroke="#c9d6f5" stroke-width="2"/>
-        <path d="M110 90 C 200 90, 200 180, 260 180" fill="none" stroke="#e65bbd" stroke-width="2" class="flow"/>
-        <path d="M260 180 C 330 180, 330 90, 410 90" fill="none" stroke="#2f6bff" stroke-width="2" class="flow"/>
-        <path d="M260 180 C 330 180, 330 270, 410 270" fill="none" stroke="#e65bbd" stroke-width="2" class="flow"/>
-        <circle r="6" fill="#e65bbd"><animateMotion dur="3s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;.33;1" calcMode="linear"><mpath href="#p1"/></animateMotion></circle>
-        <circle r="6" fill="#2f6bff"><animateMotion dur="3s" repeatCount="indefinite" keyPoints="0;0;1;1" keyTimes="0;.33;.7;1" calcMode="linear"><mpath href="#p2"/></animateMotion></circle>
-        <circle r="6" fill="#e65bbd"><animateMotion dur="3s" repeatCount="indefinite" keyPoints="0;0;1;1" keyTimes="0;.33;.8;1" calcMode="linear"><mpath href="#p3"/></animateMotion></circle>
+  </section>
 
-        <g transform="translate(40 62)"><rect width="140" height="56" rx="14" fill="#fde8f6"/><text x="16" y="24" font-size="13" fill="#9b2f7d">Unichain</text><text x="16" y="42" font-size="12" fill="#66718f">quote 4.00 → 6.00</text></g>
-        <g transform="translate(196 146)"><circle cx="64" cy="34" r="34" fill="#2f6bff" class="pulse"/><rect width="128" height="68" rx="18" fill="#0d1530"/><text x="64" y="30" font-size="14" fill="#fff" text-anchor="middle" font-weight="600">Barq</text><text x="64" y="48" font-size="11" fill="#9fb0d9" text-anchor="middle">Reactive Lasna</text></g>
-        <g transform="translate(380 62)"><rect width="128" height="56" rx="14" fill="#e3ecff"/><text x="16" y="24" font-size="13" fill="#1f4fd1">Base</text><text x="16" y="42" font-size="12" fill="#66718f">buy at 4.00 · 1s</text></g>
-        <g transform="translate(380 242)"><rect width="128" height="56" rx="14" fill="#fde8f6"/><text x="16" y="24" font-size="13" fill="#9b2f7d">Unichain</text><text x="16" y="42" font-size="12" fill="#66718f">sell at 6.00 · 2s</text></g>
-        <text x="40" y="330" font-size="12" fill="#66718f">Measured on testnet: origin quote to fill, by block time.</text>
+  <section class="s" id="vault">
+    <span class="kick">The vault</span>
+    <h2>Deposit once. <em>Share every gap.</em></h2>
+    <p class="lede">Deposit USDC and get vault shares. The vault is Barq's trading money on both chains, and Barq reports the Unichain side back to the vault on Base, so your balance always counts both chains. Live on testnet today, with free test USDC.</p>
+    <div class="vault" aria-label="Diagram: you deposit USDC, the vault funds Barq on Base and Unichain, gaps caught flow back and the share price rises">
+      <svg viewBox="0 0 1000 300" font-family="Plus Jakarta Sans, sans-serif">
+        <g transform="translate(20 110)"><rect width="180" height="80" rx="18" fill="#f3f6fd"/><image href="img/usdc.png" x="16" y="22" width="36" height="36"/><text x="62" y="36" font-size="13" fill="#5f6b8a">You deposit</text><text x="62" y="58" font-size="18" font-weight="700" fill="#0b1533">500 USDC</text></g>
+        <path id="v1" d="M200 150 H330" fill="none" stroke="#c9d6f5" stroke-width="2"/><circle r="6" fill="#2f6bff"><animateMotion dur="1.8s" repeatCount="indefinite"><mpath href="#v1"/></animateMotion></circle>
+        <g transform="translate(330 90)"><rect width="210" height="120" rx="24" fill="#0b1533"/><rect x="18" y="22" width="44" height="44" rx="12" fill="#fff"/><image href="mark.svg" x="22" y="26" width="36" height="36"/><text x="74" y="44" font-size="16" font-weight="700" fill="#fff">Barq vault</text><text x="74" y="64" font-size="12" fill="#9fb0d9">you hold shares</text><text x="20" y="100" font-size="13" fill="#7dffc4" font-family="IBM Plex Mono">share price ↑ each gap</text></g>
+        <path d="M540 130 C 610 130, 615 60, 680 60" fill="none" stroke="#2f6bff" stroke-width="2" class="flow"/>
+        <path d="M540 170 C 610 170, 615 240, 680 240" fill="none" stroke="#e65bbd" stroke-width="2" class="flow"/>
+        <g transform="translate(680 20)"><rect width="300" height="80" rx="18" fill="#e6eeff"/><image href="img/base.png" x="16" y="22" width="34" height="34"/><text x="62" y="36" font-size="13" fill="#1f4fd1">Base</text><text x="62" y="58" font-size="15" font-weight="700" fill="#0b1533">buys where it's cheaper</text></g>
+        <g transform="translate(680 200)"><rect width="300" height="80" rx="18" fill="#fde6f5"/><image href="img/unichain.png" x="16" y="22" width="34" height="34"/><text x="62" y="36" font-size="13" fill="#a02c7f">Unichain</text><text x="62" y="58" font-size="15" font-weight="700" fill="#0b1533">sells where it's pricier</text></g>
+        <text x="590" y="155" font-size="12" fill="#5f6b8a">profit flows back</text>
       </svg>
     </div>
   </section>
 
-  <section class="block" id="rules">
-    <span class="kicker">The rules</span>
-    <h2>Four things an option price can never do.</h2>
-    <p class="lede">These hold on any market, whatever the stock does. When one breaks, there's a trade that can't lose at expiry. Barq checks all four across both chains on every single quote.</p>
-    <div class="rules">
-      <div class="rule">
-        <svg viewBox="0 0 200 110" aria-hidden="true">
-          <line x1="20" y1="80" x2="180" y2="80" stroke="#d7e1f7"/>
-          <rect x="50" width="30" rx="6" fill="#2f6bff"><animate attributeName="height" values="40;40;40" dur="4s" repeatCount="indefinite"/><animate attributeName="y" values="40;40;40" dur="4s" repeatCount="indefinite"/></rect>
-          <rect x="120" width="30" rx="6" fill="#e65bbd"><animate attributeName="height" values="40;64;40;40" keyTimes="0;.4;.7;1" dur="4s" repeatCount="indefinite"/><animate attributeName="y" values="40;16;40;40" keyTimes="0;.4;.7;1" dur="4s" repeatCount="indefinite"/></rect>
-          <text x="35" y="100" font-size="10" fill="#66718f" font-family="IBM Plex Mono">Base</text><text x="106" y="100" font-size="10" fill="#66718f" font-family="IBM Plex Mono">Unichain</text>
-        </svg>
-        <h3>Same option, same price</h3><p>One option, two chains, two prices. Buy the cheap one, sell the rich one.</p>
-      </div>
-      <div class="rule">
-        <svg viewBox="0 0 200 110" aria-hidden="true">
-          <path fill="none" stroke="#2f6bff" stroke-width="3" stroke-linecap="round"><animate attributeName="d" values="M20 30 L70 50 L120 70 L180 85;M20 30 L70 50 L120 30 L180 85;M20 30 L70 50 L120 70 L180 85;M20 30 L70 50 L120 70 L180 85" keyTimes="0;.4;.7;1" dur="4s" repeatCount="indefinite"/></path>
-        </svg>
-        <h3>Higher strike, lower price</h3><p>A call with a higher strike is never worth more than one with a lower strike.</p>
-      </div>
-      <div class="rule">
-        <svg viewBox="0 0 200 110" aria-hidden="true">
-          <path fill="none" stroke="#2f6bff" stroke-width="3" stroke-linecap="round"><animate attributeName="d" values="M20 20 Q 100 95 180 90;M20 20 Q 100 10 180 90;M20 20 Q 100 95 180 90;M20 20 Q 100 95 180 90" keyTimes="0;.4;.7;1" dur="4s" repeatCount="indefinite"/></path>
-        </svg>
-        <h3>The curve bends one way</h3><p>A middle strike can't cost more than the average of its neighbours.</p>
-      </div>
-      <div class="rule">
-        <svg viewBox="0 0 200 110" aria-hidden="true">
-          <rect x="40" y="50" width="40" height="30" rx="6" fill="#c9d6f5"><animate attributeName="height" values="30;62;30;30" keyTimes="0;.4;.7;1" dur="4s" repeatCount="indefinite"/><animate attributeName="y" values="50;18;50;50" keyTimes="0;.4;.7;1" dur="4s" repeatCount="indefinite"/></rect>
-          <rect x="120" y="30" width="40" height="50" rx="6" fill="#2f6bff"/>
-          <text x="38" y="100" font-size="10" fill="#66718f" font-family="IBM Plex Mono">7 days</text><text x="116" y="100" font-size="10" fill="#66718f" font-family="IBM Plex Mono">30 days</text>
-        </svg>
-        <h3>More time, more value</h3><p>The same call with less time left can't cost more than the longer one.</p>
-      </div>
-    </div>
-  </section>
-
-
-  <section class="band">
-    <div><b>0 to 2 s</b><span>From a price moving on one chain to both legs filled.</span></div>
-    <div><b>4 rules</b><span>Checked on every quote, across both chains, with no price model to trust.</span></div>
-    <div><b>0 half-trades</b><span>If a side fails, the side that filled gets reversed.</span></div>
-  </section>
-  <section class="quote"><p>Prices drift between chains. Barq closes the gap. The vault keeps the spread.</p><small>Running on Reactive Network, Base Sepolia and Unichain Sepolia</small></section>
-
-  <section class="block split" id="safety">
-    <div class="panel" aria-label="Animation: one side of a trade fails and Barq reverses the other">
-      <svg viewBox="0 0 520 300" role="img" aria-hidden="true" font-family="Instrument Sans, sans-serif">
-        <g font-size="13">
-          <rect x="30" y="40" width="140" height="54" rx="14" fill="#e3ecff"/><text x="48" y="64" fill="#1f4fd1">Base</text><text x="48" y="82" fill="#66718f" font-size="12">bought at 4.00</text>
-          <rect x="30" y="200" width="140" height="54" rx="14" fill="#fde8f6"/><text x="48" y="224" fill="#9b2f7d">Unichain</text><text x="48" y="242" fill="#66718f" font-size="12">liquidity pulled</text>
-          <g class="blink"><circle cx="186" cy="227" r="11" fill="#e0583a"/><path d="M181 222 L191 232 M191 222 L181 232" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></g>
-          <rect x="300" y="120" width="190" height="60" rx="16" fill="#0d1530"/><text x="320" y="146" fill="#fff" font-weight="600">Barq sees one leg</text><text x="320" y="164" fill="#9fb0d9" font-size="12">PENDING → UNWINDING</text>
-          <path d="M170 227 C 240 227, 250 160, 300 150" fill="none" stroke="#e0583a" stroke-width="2" class="flow"/>
-          <path d="M300 140 C 240 110, 230 67, 170 67" fill="none" stroke="#2f6bff" stroke-width="2" class="flow"/>
-          <g class="blink"><rect x="30" y="110" width="186" height="30" rx="10" fill="#e9f8f1"/><text x="44" y="130" fill="#0b7a50" font-size="12">Base leg sold back · flat</text></g>
-        </g>
-      </svg>
-    </div>
-    <div>
-      <span class="kicker">Built for failure</span>
-      <h2>If one side fails, Barq undoes the other.</h2>
-      <p class="lede">Two chains can't settle in one transaction, so every trade runs a small state machine. If a side fails or goes silent past its deadline, Barq reverses whatever filled. It's never left holding one leg. This happened live on testnet: Unichain failed on purpose, Base filled, and Barq unwound Base on its own.</p>
-    </div>
-  </section>
-
-  <section class="block split" id="vault">
-    <div>
-      <span class="kicker">The vault</span>
-      <h2>Deposit once. Earn from every gap, on both chains.</h2>
-      <p class="lede">Deposit USDC on Base and receive bqUSDC shares. Your USDC becomes Barq's trading capital. Barq also reports the Unichain side's value back to the vault through Reactive, so the share price always counts both chains, with no bridge and no oracle.</p>
-      <div class="btns" style="margin-top:24px"><a class="btn dark" href="/app/">Open the vault</a></div>
-    </div>
-    <div class="panel" aria-label="Animation: deposits flow into the vault, Barq relays value from Unichain, and the share price rises">
-      <svg viewBox="0 0 520 320" role="img" aria-hidden="true" font-family="Instrument Sans, sans-serif">
-        <path id="d1" d="M40 70 C 120 70, 150 150, 220 160" fill="none" stroke="#c9d6f5" stroke-width="2"/>
-        <path id="d2" d="M40 250 C 120 250, 150 170, 220 160" fill="none" stroke="#c9d6f5" stroke-width="2"/>
-        <path id="d3" d="M470 260 C 420 260, 380 200, 330 175" fill="none" stroke="#e65bbd" stroke-width="2" class="flow"/>
-        <circle r="7" fill="#2f6bff"><animateMotion dur="2.6s" repeatCount="indefinite"><mpath href="#d1"/></animateMotion></circle>
-        <circle r="7" fill="#2f6bff"><animateMotion dur="2.6s" begin="1.3s" repeatCount="indefinite"><mpath href="#d2"/></animateMotion></circle>
-        <circle r="5" fill="#e65bbd"><animateMotion dur="1.8s" repeatCount="indefinite"><mpath href="#d3"/></animateMotion></circle>
-        <text x="20" y="56" font-size="12" fill="#66718f">deposit 500</text><text x="20" y="276" font-size="12" fill="#66718f">deposit 1,000</text>
-        <rect x="200" y="110" width="140" height="100" rx="22" fill="#0d1530"/>
-        <image href="mark.svg" x="252" y="124" width="36" height="36"/>
-        <text x="270" y="180" font-size="13" fill="#fff" text-anchor="middle" font-weight="600">Barq vault</text>
-        <text x="270" y="196" font-size="11" fill="#9fb0d9" text-anchor="middle">bqUSDC</text>
-        <g transform="translate(380 40)"><rect width="120" height="64" rx="14" fill="#e3ecff"/><text x="14" y="24" font-size="12" fill="#1f4fd1">Share price</text><text x="14" y="48" font-size="19" fill="#0d1530" font-family="IBM Plex Mono" id="vault-price">1.000000</text></g>
-        <text x="320" y="300" font-size="12" fill="#9b2f7d">Unichain value, relayed by Barq</text>
-      </svg>
-    </div>
-  </section>
-
-  <section class="block" id="proof">
-    <span class="kicker">Proof</span>
-    <h2>Every claim on this page is on-chain.</h2>
-    <p class="lede">From the first live run on testnet: one quote moved, Barq closed the gap three times, then a forced failure and its unwind.</p>
-    <div class="stats">
-      <div class="stat"><b>0 to 2s</b><span>from the quote moving to each fill landing</span></div>
-      <div class="stat"><b>4</b><span>live arbs, including one forced failure</span></div>
-      <div class="stat"><b>1,560</b><span>test scenarios per run, 6 properties fuzzed</span></div>
-      <div class="stat"><b>0</b><span>off-chain bots, keepers or servers</span></div>
+  <section class="s" id="proof">
+    <span class="kick">Proof</span>
+    <h2>Real pools. <em>Real swaps.</em> On-chain.</h2>
+    <p class="lede">These are live Uniswap v3 WETH/USDC pools that exist on Base Sepolia and Unichain Sepolia whether Barq is there or not. Testnet tokens, real contracts, every step verifiable.</p>
+    <div class="band">
+      <div><b>~9x</b><span>ETH price gap between the two live pools right now</span></div>
+      <div><b>0 to 3s</b><span>from an outside swap to both of Barq's swaps landing</span></div>
+      <div><b>37 tests</b><span>including runs against forks of both live pools</span></div>
     </div>
     <div class="proof">
       <table>
-        <thead><tr><th>Trade</th><th>Quote moved</th><th>Barq reacted</th><th>Base</th><th>Unichain</th><th>Result</th></tr></thead>
+        <thead><tr><th>Step</th><th>What happens</th><th>Where</th></tr></thead>
         <tbody>
-          <tr><td>#1 same strike, edge 2.00</td><td><a href="https://sepolia.uniscan.xyz/tx/0x36f4ccf85ade66cd55feeaa574d383c87d4cbb2d68f2aee16dfd8bdce7948982">0x36f4…8982</a></td><td><a href="https://lasna.reactscan.net/tx/0x5bef776669048bf99014937093ad8b2285e7b302e70d490ac58558c191f6930d">0x5bef…930d</a></td><td><a href="https://sepolia.basescan.org/tx/0xb74097da93a8f2975056df02b8080c15f95dc22559ee4d4c008fe0df5fd84004">buy · 0s</a></td><td><a href="https://sepolia.uniscan.xyz/tx/0x3604614891a223d7574900122361050b8f619aa534c2daf44b543fcda5e9b959">sell · 2s</a></td><td><span class="tag">Filled</span></td></tr>
-          <tr><td>#2 same strike, edge 1.50</td><td><a href="https://sepolia.uniscan.xyz/tx/0x3604614891a223d7574900122361050b8f619aa534c2daf44b543fcda5e9b959">0x3604…b959</a></td><td><a href="https://lasna.reactscan.net/tx/0xab69f99824567256392a9b86ad496f2592b76d92c9c972c4c3c06b8206ed43da">0xab69…43da</a></td><td><a href="https://sepolia.basescan.org/tx/0xbe1d168c542843921889eb0f0bfb6324e20f40e2fbf28993de5639414d15e536">buy · 1s</a></td><td><a href="https://sepolia.uniscan.xyz/tx/0xfad04db4b73ae5e2cad4065e7eac16c9534d05ddc9131ff14e0e19bde273e7bf">sell · 2s</a></td><td><span class="tag">Filled</span></td></tr>
-          <tr><td>#3 same strike, edge 1.00</td><td><a href="https://sepolia.uniscan.xyz/tx/0xfad04db4b73ae5e2cad4065e7eac16c9534d05ddc9131ff14e0e19bde273e7bf">0xfad0…e7bf</a></td><td><a href="https://lasna.reactscan.net/tx/0x7c3380dc97f625c20009a638eeefab06d26f1663f7a2445d54d209cdc0277bf8">0x7c33…7bf8</a></td><td><a href="https://sepolia.basescan.org/tx/0x167105a0a932792c59b8ef2632fe45a5735b4e8c2514d37a30b10e9114e5b754">buy · 1s</a></td><td><a href="https://sepolia.uniscan.xyz/tx/0xbfb54eda3fd73b939188b0c3b3e8882038c3ebd8284d132d60773f1a11b03ffa">sell · 2s</a></td><td><span class="tag">Filled</span></td></tr>
-          <tr><td>#4 forced failure</td><td><a href="https://sepolia.uniscan.xyz/tx/0xbf88b7374036769d692be4467f9ad083f34cbd53881a1ce02a0a1523c77d131e">0xbf88…131e</a></td><td><a href="https://lasna.reactscan.net/tx/0x81b77bdc44152a3556ec1098db7cc2a48bc51f75814f0f3bba2ea02b1a875931">0x81b7…5931</a></td><td><a href="https://sepolia.basescan.org/tx/0x1fca683c5351520b7e5f068c60909561932332babcbb41763d12ee2020e083cf">unwound</a></td><td><a href="https://sepolia.uniscan.xyz/tx/0x149dd3cbedac23566cad16e61d13192e916662e522a9d9da94dfca2f9357516b">failed · 2s</a></td><td><span class="tag warn">Unwound</span></td></tr>
+          <tr><td>1</td><td>Someone swaps on the Base pool</td><td><a href="https://sepolia.basescan.org/address/0x46880b404CD35c165EDdefF7421019F8dD25F4Ad">WETH/USDC pool · Base Sepolia</a></td></tr>
+          <tr><td>2</td><td>Barq sees ETH at $3,260 on Base vs $29,900 on Unichain</td><td><a href="https://lasna.reactscan.net">Barq · Reactive Lasna</a></td></tr>
+          <tr><td>3</td><td>Buys 0.0005 ETH for $1.70 on Base</td><td><a href="https://sepolia.basescan.org/address/0x46880b404CD35c165EDdefF7421019F8dD25F4Ad">Base Sepolia</a></td></tr>
+          <tr><td>4</td><td>Sells 0.0005 ETH for $14.92 on Unichain</td><td><a href="https://sepolia.uniscan.xyz/address/0x8F463126bBEA80A10DF9Bf6FF5455B6B0292B34e">WETH/USDC pool · Unichain Sepolia</a></td></tr>
         </tbody>
       </table>
     </div>
   </section>
+</div>
 
-  <section class="final">
-    <div class="panel"><span class="kicker">Use it</span><h3>Try the vault on testnet</h3><p>Connect a wallet on Base Sepolia, grab 1,000 test USDC in one tap, deposit, and watch your share of every closed gap.</p><a class="btn dark" href="/app/">Open app</a></div>
-    <div class="panel"><span class="kicker">Read it</span><h3>See how it's built</h3><p>The contracts, the state machine, the cross-chain value relay, and the tests that try to break them.</p><a class="btn light" href="https://github.com/nedsoft057/Barq/blob/main/ARCHITECTURE.md">Read the architecture</a></div>
-  </section>
-</main>
+<section class="final">
+  <h2>Catch your first gap.</h2>
+  <p>Grab free test USDC, explore the vault, and watch Barq trade live markets across two chains.</p>
+  <div class="ctas"><a class="btn white" href="/app/">Open app</a><a class="btn ghost" href="https://github.com/nedsoft057/Barq/blob/main/ARCHITECTURE.md">How it's built</a></div>
+</section>
 
-<footer>
-  <div class="wrap">
-    <div><a class="logo" href="/" style="color:#fff"><img src="mark.svg" alt=""><b>barq</b></a><p>Barq is Arabic for lightning. Built by Favour for the Reactive Omni Buildathon. Testnet only: no real funds.</p></div>
-    <div><h4>Product</h4><a href="/app/">Vault</a><a href="/app/#engine">Live engine</a><a href="#proof">Proof</a></div>
-    <div><h4>Build</h4><a href="https://github.com/nedsoft057/Barq">GitHub</a><a href="https://github.com/nedsoft057/Barq/blob/main/ARCHITECTURE.md">Architecture</a><a href="https://github.com/nedsoft057/Barq#tests">Tests</a></div>
-    <div><h4>Networks</h4><a href="https://reactive.network">Reactive Network</a><a href="https://sepolia.basescan.org">Base Sepolia</a><a href="https://sepolia.uniscan.xyz">Unichain Sepolia</a></div>
-  </div>
-</footer>
-
-<script>
-// Hero: two price lines drift apart, Barq strikes, they snap back level. Loops.
-(() => {
-  const W = 900, N = 60, mid = 150;
-  const base = document.getElementById("line-base"), uni = document.getElementById("line-uni"), fill = document.getElementById("gap-fill");
-  const bolt = document.getElementById("bolt"), tb = document.getElementById("tag-base"), tu = document.getElementById("tag-uni");
-  const tbt = document.getElementById("tag-base-t"), tut = document.getElementById("tag-uni-t");
-  const state = document.getElementById("hero-state"), gapEl = document.getElementById("chip-gap"), earnEl = document.getElementById("chip-earn");
-  const vp = document.getElementById("vault-price");
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let earned = 0, price = 1;
-  const noise = (i, t, s) => Math.sin(i * 0.35 + t * s) * 6 + Math.sin(i * 0.9 + t * s * 1.7) * 3;
-  function path(ys) { return ys.map((y, i) => `${i ? "L" : "M"}${(i / (N - 1)) * W},${y.toFixed(1)}`).join(" "); }
-  const CYCLE = 6000;
-  function frame(now) {
-    const t = now / 1000, p = (now % CYCLE) / CYCLE;
-    // gap opens 0..0.55, strike at 0.6, closes 0.6..0.75, calm to 1
-    let g = p < 0.55 ? p / 0.55 : p < 0.62 ? 1 : p < 0.78 ? 1 - (p - 0.62) / 0.16 : 0;
-    g = g * g * (3 - 2 * g);
-    const by = [], uy = [];
-    for (let i = 0; i < N; i++) {
-      const w = Math.max(0, (i - N * 0.45) / (N * 0.55));
-      by.push(mid + noise(i, t, 1.1) + w * g * 55);
-      uy.push(mid + noise(i + 7, t, 0.9) - w * g * 95);
-    }
-    base.setAttribute("d", path(by));
-    uni.setAttribute("d", path(uy));
-    fill.setAttribute("d", path(uy) + " " + by.slice().reverse().map((y, k) => `L${((N - 1 - k) / (N - 1)) * W},${y.toFixed(1)}`).join(" ") + " Z");
-    const ey = by[N - 1], uey = uy[N - 1];
-    tb.setAttribute("transform", `translate(${W - 104},${ey + 8})`);
-    tu.setAttribute("transform", `translate(${W - 104},${uey - 34})`);
-    const bp = 4 + g * 0.6, up = 4 + g * 1.4;
-    tbt.textContent = `Base ${bp.toFixed(2)}`;
-    tut.textContent = `Uni ${up.toFixed(2)}`;
-    gapEl.textContent = `${(up - bp).toFixed(2)} USDC`;
-    const striking = p >= 0.55 && p < 0.68;
-    bolt.setAttribute("opacity", striking ? 1 : 0);
-    bolt.setAttribute("transform", `translate(${W - 160},${uey - 6}) scale(1.1)`);
-    state.textContent = p < 0.4 ? "Watching both chains" : p < 0.55 ? "Gap opening on Unichain" : p < 0.78 ? "Barq trading both chains" : "Prices level again";
-    if (p >= 0.62 && p < 0.63 && !frame.paid) { earned += 2; price += 0.000021; frame.paid = true; }
-    if (p < 0.1) frame.paid = false;
-    earnEl.textContent = `+${earned.toFixed(2)} USDC`;
-    if (vp) vp.textContent = price.toFixed(6);
-    if (!reduce) requestAnimationFrame(frame);
-  }
-  requestAnimationFrame(frame);
-})();
-
-// Tabs: tap a step, its illustration swaps in
-document.querySelectorAll(".tablist button").forEach((b) => b.addEventListener("click", () => {
-  document.querySelectorAll(".tablist button").forEach((x) => x.setAttribute("aria-selected", x === b));
-  document.querySelectorAll(".tabstage [data-p]").forEach((p) => (p.hidden = p.dataset.p !== b.dataset.t));
-}));
-(() => { let p = 1; const el = document.getElementById("pay-price"); setInterval(() => { p += 0.0000071; if (el) el.textContent = p.toFixed(6); }, 900); })();
-</script>
+<footer><div class="wrap"><span><b style="color:#0b1533">barq</b> · Arabic for lightning · Built by Favour for the Reactive Omni Buildathon. Testnet only.</span><span><a href="/app/">App</a><a href="https://github.com/nedsoft057/Barq">GitHub</a><a href="https://github.com/nedsoft057/Barq/blob/main/ARCHITECTURE.md">Architecture</a></span></div></footer>
 </body>
 </html>

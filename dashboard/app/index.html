@@ -211,16 +211,12 @@
 <div class="wrap">
   <nav class="topbar">
     <a class="logo" href="/" aria-label="Barq home">
-      <svg viewBox="0 0 100 100" aria-hidden="true"><defs>
-        <path id="bq" d="M18 8 H56 a18.5 18.5 0 0 1 0 37 H18Z M18 47 H60 a22.5 22.5 0 0 1 0 45 H18Z M18 40 H40 V52 H18Z"/>
-        <clipPath id="bqa"><polygon points="0,0 62,0 58,8 36,52 52,52 40,92 36,100 0,100"/></clipPath>
-        <clipPath id="bqb"><polygon points="68.8,0 100,0 100,100 35.2,100 40,92 70,42 54,42 66,8"/></clipPath></defs>
-        <use href="#bq" fill="#5B8CFF" clip-path="url(#bqa)"/><use href="#bq" fill="#F27FD0" clip-path="url(#bqb)"/></svg>
+      <img src="/mark.svg" alt="" style="width:34px;height:34px">
       <span>barq</span>
     </a>
     <div class="tabs" role="tablist">
       <button role="tab" id="tab-vault" aria-selected="true">Vault</button>
-      <button role="tab" id="tab-engine" aria-selected="false">Live engine</button>
+      <button role="tab" id="tab-engine" aria-selected="false">Engine log</button>
     </div>
     <button class="connect" id="connect">Connect wallet</button>
   </nav>
@@ -228,8 +224,8 @@
   <main id="view-vault">
     <section class="hero">
       <div class="hero-copy">
-        <h1>Earn from options that are priced wrong.</h1>
-        <p>The same option often costs different amounts on Base and Unichain. Barq buys where it is cheap and sells where it is rich, on both chains within seconds, and every trade it makes can't lose at expiry. Deposit USDC and you own a share of what it earns.</p>
+        <h1>Share every gap Barq catches.</h1>
+        <p>Prices for the same token drift apart between Base and Unichain. Barq buys where it's cheaper and sells where it's pricier, on both chains within seconds. Deposit test USDC and own a share of what it earns.</p>
       </div>
       <div class="price-card">
         <span class="lbl">Share price</span>
@@ -277,8 +273,8 @@
     <section class="how">
       <h2>How Barq earns</h2>
       <ol>
-        <li><b>It watches two markets as one.</b> Barq lives on Reactive Network and reads every option price on Base and Unichain the moment it changes.</li>
-        <li><b>It spots prices that can't be right.</b> Four rules every option price must obey. When one breaks, there is free money on the table.</li>
+        <li><b>It watches two markets as one.</b> Barq lives on Reactive Network and sees every trade on Base and Unichain the moment it happens.</li>
+        <li><b>It spots the gap.</b> When the same token is cheaper on one chain, there's a difference worth catching.</li>
         <li><b>It trades both chains in seconds.</b> One buy, one sell, on different chains, each filled 0 to 2 seconds after the price moved. If one side fails, Barq undoes the other on its own.</li>
         <li><b>The vault keeps score across chains.</b> Barq reports the Unichain side's value back to this vault, so the share price you see includes both chains.</li>
       </ol>

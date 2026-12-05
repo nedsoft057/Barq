@@ -1,9 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Barq">
   <defs>
-    <path id="b" d="M18 8 H56 a18.5 18.5 0 0 1 0 37 H18Z M18 47 H60 a22.5 22.5 0 0 1 0 45 H18Z M18 40 H40 V52 H18Z"/>
-    <clipPath id="base"><polygon points="0,0 62,0 58,8 36,52 52,52 40,92 36,100 0,100"/></clipPath>
-    <clipPath id="uni"><polygon points="68.8,0 100,0 100,100 35.2,100 40,92 70,42 54,42 66,8"/></clipPath>
+    <linearGradient id="l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6E9BFF"/><stop offset="1" stop-color="#2F6BFF"/></linearGradient>
+    <linearGradient id="r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF9BDD"/><stop offset="1" stop-color="#E65BBD"/></linearGradient>
   </defs>
-  <use href="#b" fill="#5B8CFF" clip-path="url(#base)"/>
-  <use href="#b" fill="#F27FD0" clip-path="url(#uni)"/>
+  <!-- two terminals: one chain each -->
+  <path d="M10 92 V46 a12 12 0 0 1 24 0 V92 Z" fill="url(#l)"/>
+  <path d="M66 92 V46 a12 12 0 0 1 24 0 V92 Z" fill="url(#r)"/>
+  <!-- the bolt jumping the gap -->
+  <path d="M56 8 L36 50 H50 L42 88 L66 40 H52 L60 8 Z" fill="#0D1530"/>
 </svg>

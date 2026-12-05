@@ -2,14 +2,14 @@
 
 <h1 align="center">Barq</h1>
 
-<p align="center"><b>A vault that earns from mispriced options across chains.</b><br>
-A Reactive contract finds the gap between Base and Unichain and trades both chains within seconds.</p>
+<p align="center"><b>Catch the gap between chains.</b><br>
+The same token can trade at a different price on different blockchains. Barq watches live Uniswap pools on Base and Unichain and, the moment they disagree, buys on the cheaper chain and sells on the pricier one, in seconds.</p>
 
 <p align="center">
 <a href="https://barq-surface.vercel.app">Website</a> ·
 <a href="https://barq-surface.vercel.app/app/">App</a> ·
 <a href="ARCHITECTURE.md">Architecture</a> ·
-<a href="#verified-on-testnet">Verified on testnet</a> ·
+<a href="#barq-on-real-markets">Real markets</a> ·
 <a href="#tests">Tests</a>
 </p>
 
@@ -19,16 +19,39 @@ Built by Favour ([@Favour_D_Crier](https://x.com/Favour_D_Crier)) for the Reacti
 
 ## Why
 
-DeFi options are split across chains. The same call can cost 4.00 on Base and 6.00 on Unichain at the same moment, and one chain's prices can break rules that option prices must always obey. Off-chain bots can see this, but they need a server, keys and inventory on every chain, and nobody can verify what they do.
+Each blockchain is its own market, so the same token drifts to different prices on different chains. Right now ETH trades around **3,260 USDC** in Base Sepolia's live Uniswap v3 pool and around **29,900 USDC** in Unichain Sepolia's. Bots that close gaps like this need a server, keys and inventory on every chain, and nobody can verify what they do.
 
-Barq does it with no server. One reactive contract on Reactive Network watches both markets as a single surface, trades away any gap with legs that can't lose at expiry, and reports its books back to a vault anyone can deposit into.
+Barq does it with no server. One reactive contract on Reactive Network watches both pools, buys on the cheaper chain and sells on the pricier one through Reactive callbacks, and reverses any side that fills alone.
 
 | Without Barq | With Barq |
 |---|---|
-| Same option, different price per chain | One surface across both chains, kept arbitrage-free |
-| Arbitrage captured by private bots | Captured by a vault anyone can join |
+| Same token, different price per chain | Barq trades the gap the moment it appears |
+| Captured by private bots | Done by a public, verifiable contract |
 | A failed leg leaves someone holding half a trade | A failed leg is reversed automatically |
-| Cross-chain value needs a bridge or an oracle | Barq relays it with a Reactive callback |
+| Cross-chain value needs a bridge or an oracle | Barq reports it with a Reactive callback |
+
+## Barq on real markets
+
+`src/spot/` trades two **live Uniswap v3 WETH/USDC pools** that exist independently of Barq:
+
+| Pool | Chain | Address |
+|---|---|---|
+| WETH/USDC 0.3% | Base Sepolia | [`0x46880b404CD35c165EDdefF7421019F8dD25F4Ad`](https://sepolia.basescan.org/address/0x46880b404CD35c165EDdefF7421019F8dD25F4Ad) |
+| WETH/USDC 0.3% | Unichain Sepolia | [`0x8F463126bBEA80A10DF9Bf6FF5455B6B0292B34e`](https://sepolia.uniscan.xyz/address/0x8F463126bBEA80A10DF9Bf6FF5455B6B0292B34e) |
+
+1. **Watch.** `BarqSpot` (Reactive Lasna) subscribes to both pools' `Swap` events and reads the live price from each one.
+2. **Spot.** When ETH is more than 2% cheaper on one chain, and the swap came from outside (Barq ignores its own executors), it opens an arb.
+3. **Trade.** One callback per chain: `BarqSpotExecutor` buys ETH with USDC on the cheap pool and sells WETH for USDC on the expensive pool, calling the Uniswap pool directly.
+4. **Recover.** Each side reports `Filled` or `Failed`. If one side fails, Barq swaps the filled side back.
+
+Verified against forks of both live pools: an outside swap on Base set Barq off, which bought **0.00052 ETH for 1.70 USDC on Base (0s)** and sold **0.0005 ETH for 14.92 USDC on Unichain (3s)**.
+
+```bash
+cd deploy
+node spot.mjs deploy    # executors on both live pools + Barq on Lasna
+node spot.mjs trigger   # a real 0.10 USDC swap on Base's pool from your wallet
+node spot.mjs status    # every arb with tx links and latency
+```
 
 ## What you can do
 
