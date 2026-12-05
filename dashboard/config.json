@@ -1,9 +1,29 @@
 {
-  "barq": "0x40645f650531065FCA654F471f75AE2A6e95C1D5",
-  "base": { "pool": "0xe644d39DF28a87e1f679EB3368dA149f27B35a7D", "executor": "0xf15cF526D40cCA9e9b29d3b265d6E51B7F0cf890" },
-  "uni": { "pool": "0xe644d39DF28a87e1f679EB3368dA149f27B35a7D", "executor": "0xf15cF526D40cCA9e9b29d3b265d6E51B7F0cf890" },
-  "startBlocks": { "base": 67674369, "uni": 69604313, "lasna": 9997202 },
-  "chainIds": { "base": 84532, "uni": 1301, "lasna": 5318007 },
-  "rpc": { "base": "https://sepolia.base.org", "uni": "https://sepolia.unichain.org", "lasna": "https://lasna-rpc.rnk.dev/" },
+  "barq": "0xcA5A929DA69F09b1956706086955cBad40674Dfd",
+  "vault": "0xE0a63F26aF70211F5edcd6DB766CB50BBF1686a2",
+  "usdc": "0x71295F84d20F61Ffc6eC021Ee1781AAa00D61c0f",
+  "base": {
+    "pool": "0x55B21D3be9eA2048D9BC599d9747e33409c2cF80",
+    "executor": "0x0426c8160DB0CA3c5980c45305DE2737658C048C"
+  },
+  "uni": {
+    "pool": "0x0426c8160DB0CA3c5980c45305DE2737658C048C",
+    "executor": "0xE0a63F26aF70211F5edcd6DB766CB50BBF1686a2"
+  },
+  "startBlocks": {
+    "base": 67870933,
+    "uni": 69643636,
+    "lasna": 10033468
+  },
+  "chainIds": {
+    "base": 84532,
+    "uni": 1301,
+    "lasna": 5318007
+  },
+  "rpc": {
+    "base": "https://sepolia.base.org",
+    "uni": "https://sepolia.unichain.org",
+    "lasna": "https://lasna-rpc.rnk.dev/"
+  },
   "pollMs": 3000
 }

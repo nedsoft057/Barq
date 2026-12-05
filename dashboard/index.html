@@ -3,845 +3,389 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Barq · cross-chain volatility surface</title>
-<meta name="description" content="Barq keeps one options volatility surface arbitrage-free across Base and Unichain, every second, with Reactive Network.">
+<title>Barq · options priced right, on every chain</title>
+<meta name="description" content="Barq is a vault that earns from mispriced options across Base and Unichain. A Reactive contract finds the gap and trades both chains within seconds.">
+<link rel="icon" href="mark.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.13.4/ethers.umd.min.js"></script>
 <style>
   :root {
-    --night: #121829;      /* storm sky */
-    --cloud: #1b2338;      /* panels */
-    --ridge: #2a3450;      /* borders */
-    --mist: #8b96b5;       /* secondary text */
-    --rain: #dfe5f5;       /* primary text */
-    --bolt: #f7f1c4;       /* lightning: only for live creases and arcs */
-    --base: #6b93ff;       /* Base venue */
-    --uni: #f27fd0;        /* Unichain venue */
-    --ok: #7fd6a8;
-    --warn: #ff9b7a;
-    --num: "IBM Plex Mono", ui-monospace, monospace;
-    --sans: "Instrument Sans", system-ui, sans-serif;
+    --bg: #f4f7ff; --card: #ffffff; --line: #e1e8f7; --ink: #0d1530; --mist: #66718f;
+    --blue: #2f6bff; --blue-soft: #e3ecff; --pink: #e65bbd; --pink-soft: #fde8f6; --ok: #12a46b;
+    --sans: "Instrument Sans", system-ui, sans-serif; --num: "IBM Plex Mono", ui-monospace, monospace;
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; background: var(--night); color: var(--rain); font-family: var(--sans); }
-  body {
-    background:
-      radial-gradient(1200px 500px at 50% -200px, #1f2a4a 0%, transparent 70%),
-      var(--night);
-    min-height: 100vh;
-  }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
   a { color: inherit; }
-  a:focus-visible, button:focus-visible { outline: 2px solid var(--bolt); outline-offset: 2px; }
-  .wrap { max-width: 1240px; margin: 0 auto; padding: 28px 24px 64px; }
+  a:focus-visible, button:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+  .wrap { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
 
-  header { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
-  .brand { display: flex; align-items: center; gap: 14px; }
-  .brand svg { width: 44px; height: 44px; }
-  .brand h1 { margin: 0; font-size: 34px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; }
-  .brand p { margin: 4px 0 0; color: var(--mist); font-size: 15px; max-width: 46ch; }
-  .vitals { display: flex; gap: 28px; flex-wrap: wrap; }
-  .vital { min-width: 92px; }
-  .vital b { display: block; font-family: var(--num); font-weight: 500; font-size: 26px; font-variant-numeric: tabular-nums; }
-  .vital span { color: var(--mist); font-size: 13px; }
-  .live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--mist); margin-right: 6px; vertical-align: 1px; }
-  .live-dot.on { background: var(--ok); box-shadow: 0 0 0 4px rgba(127,214,168,.15); }
+  /* nav */
+  nav { position: sticky; top: 0; z-index: 10; background: rgba(244,247,255,.82); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+  nav .wrap { display: flex; align-items: center; gap: 28px; height: 64px; }
+  .logo { display: flex; align-items: center; gap: 9px; text-decoration: none; }
+  .logo img { width: 28px; height: 28px; }
+  .logo b { font-size: 22px; letter-spacing: -0.04em; }
+  .links { display: flex; gap: 22px; font-size: 14px; color: var(--mist); }
+  .links a { text-decoration: none; }
+  .links a:hover { color: var(--ink); }
+  .cta { margin-left: auto; background: var(--ink); color: #fff; text-decoration: none; font-weight: 600; font-size: 14px; padding: 10px 16px; border-radius: 999px; }
 
-  /* the surface: two venues facing each other across the arc lane */
-  .stage { position: relative; margin-top: 36px; display: grid; grid-template-columns: 1fr 120px 1fr; align-items: start; }
-  .venue h2 { margin: 0 0 12px; font-size: 17px; font-weight: 600; display: flex; align-items: baseline; gap: 10px; }
-  .venue h2 i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
-  .venue.base h2 i { background: var(--base); }
-  .venue.uni h2 i { background: var(--uni); }
-  .venue h2 small { font-weight: 400; color: var(--mist); font-size: 13px; }
-  .venue.uni { text-align: right; }
-  .venue.uni h2 { justify-content: flex-end; }
+  /* hero */
+  .hero { text-align: center; padding: 72px 0 24px; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px 6px 8px; font-size: 13px; color: var(--mist); }
+  .pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 4px rgba(18,164,107,.15); }
+  .hero h1 { font-size: clamp(40px, 6.4vw, 76px); line-height: 1.02; letter-spacing: -0.045em; margin: 22px auto 18px; max-width: 13ch; font-weight: 700; }
+  .hero p { font-size: 18px; line-height: 1.55; color: var(--mist); max-width: 56ch; margin: 0 auto; }
+  .hero .btns { display: flex; gap: 10px; justify-content: center; margin-top: 28px; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 13px 20px; border-radius: 999px; font-weight: 600; font-size: 15px; text-decoration: none; }
+  .btn.dark { background: var(--blue); color: #fff; box-shadow: 0 10px 30px -10px rgba(47,107,255,.6); }
+  .btn.light { background: var(--card); border: 1px solid var(--line); }
 
-  table.grid { width: 100%; border-collapse: separate; border-spacing: 6px; margin: -6px; }
-  .grid th { font-weight: 500; color: var(--mist); font-size: 13px; padding: 2px 4px; text-align: center; }
-  .grid th.row { text-align: left; white-space: nowrap; }
-  .venue.uni .grid th.row { text-align: right; }
-  .cell {
-    background: var(--cloud); border: 1px solid var(--ridge); border-radius: 6px;
-    padding: 10px 8px; text-align: center; transition: border-color .4s, background .4s;
-  }
-  .cell .p { font-family: var(--num); font-size: 18px; font-variant-numeric: tabular-nums; }
-  .cell .iv { font-family: var(--num); font-size: 12px; color: var(--mist); margin-top: 2px; }
-  .cell.moved { border-color: var(--mist); }
-  .cell.hot { border-color: var(--bolt); background: #2a2a2a00; box-shadow: inset 0 0 0 1px var(--bolt); }
-  .cell.hot .p { color: var(--bolt); }
+  .stage { margin: 48px auto 0; max-width: 980px; background: linear-gradient(180deg, #fff, #f8faff); border: 1px solid var(--line); border-radius: 28px; padding: 26px; box-shadow: 0 40px 80px -40px rgba(47,107,255,.35); }
+  .stage-head { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--mist); padding: 0 6px 12px; }
+  .legend { display: flex; gap: 16px; }
+  .legend span::before { content: ""; display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; background: var(--c); }
+  #hero-svg { width: 100%; height: auto; display: block; }
+  .stage-foot { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 14px; }
+  .chip { background: var(--bg); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; text-align: left; }
+  .chip span { display: block; font-size: 12px; color: var(--mist); }
+  .chip b { font-family: var(--num); font-weight: 500; font-size: 20px; }
 
-  .lane { position: relative; height: 100%; min-height: 200px; display: flex; align-items: center; justify-content: center; }
-  .lane .hub { text-align: center; color: var(--mist); font-size: 12px; line-height: 1.4; }
-  .lane .hub b { display: block; color: var(--rain); font-size: 13px; font-weight: 600; }
-  svg.arcs { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
-  .arc { fill: none; stroke: var(--bolt); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;
-         filter: drop-shadow(0 0 6px rgba(247,241,196,.7)); }
-  .arc-label { font-family: var(--num); font-size: 13px; fill: var(--bolt); }
+  .strip { display: flex; justify-content: center; gap: 36px; flex-wrap: wrap; color: var(--mist); font-size: 14px; padding: 40px 0 8px; }
+  .strip b { color: var(--ink); font-weight: 600; }
 
-  /* rules */
-  section.rules { margin-top: 44px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
-  .rule { border-top: 2px solid var(--ridge); padding-top: 12px; }
-  .rule.broken { border-top-color: var(--bolt); }
-  .rule h3 { margin: 0; font-size: 15px; font-weight: 600; }
-  .rule p { margin: 4px 0 10px; color: var(--mist); font-size: 13px; line-height: 1.45; }
-  .rule .gap { font-family: var(--num); font-size: 20px; font-variant-numeric: tabular-nums; }
-  .rule .gap small { font-size: 12px; color: var(--mist); margin-left: 6px; }
+  /* sections */
+  section.block { padding: 88px 0 0; }
+  .kicker { display: inline-block; font-size: 13px; color: var(--blue); background: var(--blue-soft); padding: 5px 10px; border-radius: 999px; }
+  .block h2 { font-size: clamp(30px, 4vw, 46px); letter-spacing: -0.035em; line-height: 1.06; margin: 14px 0 12px; max-width: 18ch; }
+  .block .lede { color: var(--mist); font-size: 17px; line-height: 1.6; max-width: 58ch; margin: 0; }
+  .split { display: grid; grid-template-columns: 1fr 1.1fr; gap: 48px; align-items: center; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 22px; box-shadow: 0 30px 60px -40px rgba(13,21,48,.25); }
+  .panel svg { width: 100%; height: auto; display: block; }
+  .steps { list-style: none; margin: 26px 0 0; padding: 0; display: grid; gap: 14px; }
+  .steps li { display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: start; font-size: 15px; color: var(--mist); line-height: 1.5; }
+  .steps li b { display: block; color: var(--ink); }
+  .steps .n { width: 34px; height: 34px; border-radius: 10px; background: var(--blue-soft); color: var(--blue); font: 500 14px var(--num); display: grid; place-items: center; }
 
-  /* loop feed */
-  section.feed { margin-top: 48px; }
-  .feed h2 { font-size: 20px; margin: 0 0 4px; font-weight: 600; }
-  .feed > p { margin: 0 0 18px; color: var(--mist); font-size: 14px; max-width: 70ch; }
-  .arb { display: grid; grid-template-columns: 64px 1fr; gap: 16px; padding: 16px 0; border-top: 1px solid var(--ridge); }
-  .arb .id { font-family: var(--num); color: var(--mist); font-size: 14px; }
-  .arb .head { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: baseline; }
-  .arb .head strong { font-size: 16px; font-weight: 600; }
-  .arb .head .edge { font-family: var(--num); }
-  .badge { font-size: 12px; padding: 2px 8px; border-radius: 99px; border: 1px solid currentColor; }
-  .badge.DONE { color: var(--ok); }
-  .badge.UNWOUND, .badge.ABORTED { color: var(--warn); }
-  .badge.PENDING, .badge.FAILING, .badge.UNWINDING { color: var(--bolt); }
-  ol.loop { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 4px; }
-  ol.loop li { display: grid; grid-template-columns: 110px 1fr auto; gap: 12px; font-size: 13px; align-items: baseline; }
-  ol.loop li .step { color: var(--mist); }
-  ol.loop li a { font-family: var(--num); color: var(--rain); text-decoration: none; border-bottom: 1px solid var(--ridge); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  ol.loop li a:hover { border-bottom-color: var(--rain); }
-  ol.loop li .lat { font-family: var(--num); color: var(--bolt); }
-  ol.loop li.fail .step { color: var(--warn); }
-  .empty { color: var(--mist); font-size: 14px; padding: 18px 0; border-top: 1px solid var(--ridge); }
+  .rules { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 34px; }
+  .rule { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 18px; }
+  .rule svg { width: 100%; height: 110px; display: block; background: var(--bg); border-radius: 14px; }
+  .rule h3 { margin: 14px 0 4px; font-size: 16px; }
+  .rule p { margin: 0; color: var(--mist); font-size: 14px; line-height: 1.5; }
 
-  footer { margin-top: 56px; color: var(--mist); font-size: 13px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
-  .err { color: var(--warn); }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 34px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 22px; }
+  .stat b { display: block; font: 500 34px var(--num); letter-spacing: -0.02em; }
+  .stat span { color: var(--mist); font-size: 14px; line-height: 1.45; display: block; margin-top: 6px; }
 
-  @media (max-width: 900px) {
-    .stage { grid-template-columns: 1fr; gap: 28px; }
-    .lane { min-height: 0; order: 3; }
-    .lane .hub { display: none; }
-    .venue.uni { text-align: left; }
-    .venue.uni h2 { justify-content: flex-start; }
-    .venue.uni .grid th.row { text-align: left; }
-    section.rules { grid-template-columns: 1fr 1fr; }
-    ol.loop li { grid-template-columns: 90px 1fr; }
-    ol.loop li .lat { grid-column: 2; }
-    .arb { grid-template-columns: 1fr; gap: 4px; }
-    .cell { padding: 8px 4px; }
-    .cell .p { font-size: 15px; }
-    .cell .iv { font-size: 10px; }
-  }
-  @media (prefers-reduced-motion: reduce) { .cell { transition: none; } }
+  .proof { margin-top: 30px; background: var(--card); border: 1px solid var(--line); border-radius: 22px; overflow: hidden; }
+  .proof table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .proof th, .proof td { padding: 14px 18px; text-align: left; border-bottom: 1px solid var(--line); }
+  .proof th { color: var(--mist); font-weight: 500; font-size: 13px; background: #fafbff; }
+  .proof tr:last-child td { border-bottom: 0; }
+  .proof a { font-family: var(--num); font-size: 13px; color: var(--blue); text-decoration: none; }
+  .tag { font-size: 12px; padding: 3px 8px; border-radius: 999px; background: var(--blue-soft); color: var(--blue); }
+  .tag.warn { background: #fff0ea; color: #c4471f; }
 
-  /* ---------- app shell ---------- */
-  .topbar { display: flex; align-items: center; gap: 24px; padding-bottom: 22px; border-bottom: 1px solid var(--ridge); }
-  .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--rain); }
-  .logo svg { width: 34px; height: 34px; }
-  .logo span { font-size: 26px; font-weight: 700; letter-spacing: -0.04em; }
-  .tabs { display: flex; gap: 4px; margin-left: 12px; }
-  .tabs button, .seg button { background: none; border: 0; color: var(--mist); font: 500 15px var(--sans); padding: 8px 14px; border-radius: 8px; cursor: pointer; }
-  .tabs button[aria-selected="true"] { color: var(--rain); background: var(--cloud); }
-  .connect { margin-left: auto; background: var(--rain); color: var(--night); border: 0; font: 600 14px var(--sans); padding: 10px 16px; border-radius: 10px; cursor: pointer; }
-  .connect.on { background: var(--cloud); color: var(--rain); border: 1px solid var(--ridge); font-family: var(--num); font-weight: 500; }
+  .final { margin: 96px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .final .panel h3 { font-size: 24px; letter-spacing: -0.02em; margin: 6px 0 8px; }
+  .final .panel p { color: var(--mist); margin: 0 0 18px; line-height: 1.55; }
+  footer { margin-top: 96px; background: var(--ink); color: #c9d1e8; padding: 48px 0 40px; }
+  footer .wrap { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 24px; }
+  footer h4 { color: #fff; font-size: 14px; margin: 0 0 12px; }
+  footer a { display: block; text-decoration: none; font-size: 14px; color: #c9d1e8; margin-bottom: 8px; }
+  footer a:hover { color: #fff; }
+  footer p { font-size: 13px; color: #8d97b5; line-height: 1.6; margin: 10px 0 0; }
 
-  .hero { display: grid; grid-template-columns: 1.25fr 1fr; gap: 48px; align-items: end; margin-top: 44px; }
-  .hero h1 { font-size: 46px; line-height: 1.04; letter-spacing: -0.03em; margin: 0 0 16px; max-width: 14ch; }
-  .hero p { color: var(--mist); font-size: 17px; line-height: 1.55; margin: 0; max-width: 54ch; }
-  .price-card { background: var(--cloud); border: 1px solid var(--ridge); border-radius: 16px; padding: 22px 22px 12px; }
-  .price-card .lbl, .stats span, .position dt { color: var(--mist); font-size: 13px; }
-  .price-card b { display: block; font-family: var(--num); font-weight: 500; font-size: 44px; margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
-  .price-card .sub { color: var(--mist); font-size: 13px; }
-  .price-card .sub.up { color: var(--ok); }
-  #spark { width: 100%; height: 70px; margin-top: 12px; display: block; }
-
-  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin-top: 28px; border: 1px solid var(--ridge); border-radius: 14px; overflow: hidden; }
-  .stats > div { padding: 16px 18px; border-right: 1px solid var(--ridge); }
-  .stats > div:last-child { border-right: 0; }
-  .stats b { display: block; font-family: var(--num); font-weight: 500; font-size: 21px; margin-top: 4px; font-variant-numeric: tabular-nums; }
-  .stats small { color: var(--mist); font-size: 12px; }
-  .bar { display: block; height: 4px; background: var(--uni); border-radius: 2px; margin-top: 8px; overflow: hidden; }
-  .bar em { display: block; height: 100%; background: var(--base); width: 50%; transition: width .6s; }
-
-  .me { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 28px; }
-  .me > *, .hero > * { min-width: 0; }
-  .position, .actions { background: var(--cloud); border: 1px solid var(--ridge); border-radius: 16px; padding: 22px; }
-  .position h2, .how h2 { margin: 0 0 14px; font-size: 18px; font-weight: 600; }
-  .pos-note { color: var(--mist); font-size: 13px; margin: 18px 0 0; }
-  .pos-empty { color: var(--mist); font-size: 15px; line-height: 1.5; }
-  .position dl { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin: 0; }
-  .position dd { margin: 4px 0 0; font-family: var(--num); font-size: 22px; font-variant-numeric: tabular-nums; }
-  #p-earned.up { color: var(--ok); }
-  .seg { display: inline-flex; background: var(--night); border-radius: 10px; padding: 3px; margin-bottom: 16px; }
-  .seg button[aria-selected="true"] { background: var(--cloud); color: var(--rain); }
-  .amt { display: block; font-size: 13px; color: var(--mist); }
-  .amt-row { display: flex; gap: 8px; margin: 6px 0; }
-  .amt input { flex: 1; min-width: 0; background: var(--night); border: 1px solid var(--ridge); border-radius: 10px; color: var(--rain); font: 500 22px var(--num); padding: 12px 14px; }
-  .amt input:focus { outline: 2px solid var(--base); outline-offset: 0; }
-  #max { background: none; border: 1px solid var(--ridge); color: var(--mist); border-radius: 10px; padding: 0 14px; font: 500 13px var(--sans); cursor: pointer; }
-  .primary { width: 100%; margin-top: 14px; background: var(--rain); color: var(--night); border: 0; border-radius: 12px; padding: 14px; font: 600 16px var(--sans); cursor: pointer; }
-  .primary:disabled { opacity: .45; cursor: default; }
-  .ghost { width: 100%; margin-top: 8px; background: none; border: 1px dashed var(--ridge); color: var(--mist); border-radius: 12px; padding: 11px; font: 500 14px var(--sans); cursor: pointer; }
-  .ghost:disabled { opacity: .45; cursor: default; }
-  .msg { min-height: 20px; margin: 12px 0 0; font-size: 13px; color: var(--mist); }
-  .msg a { color: var(--rain); }
-  .msg.err { color: var(--warn); }
-
-  .how { margin-top: 44px; }
-  .how ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; counter-reset: s; }
-  .how li { counter-increment: s; color: var(--mist); font-size: 14px; line-height: 1.5; border-top: 2px solid var(--ridge); padding-top: 14px; }
-  .how li::before { content: counter(s); display: block; font-family: var(--num); color: var(--bolt); margin-bottom: 8px; }
-  .how li b { display: block; color: var(--rain); font-size: 15px; margin-bottom: 4px; }
-
-  #view-engine header { margin-top: 36px; }
-  .eng-title { margin: 0; font-size: 26px; letter-spacing: -0.02em; }
-  .eng-sub { margin: 6px 0 0; color: var(--mist); font-size: 15px; max-width: 60ch; }
+  /* motion */
+  .flow { stroke-dasharray: 4 7; animation: dash 1.2s linear infinite; }
+  @keyframes dash { to { stroke-dashoffset: -22; } }
+  .pulse { animation: pulse 2.4s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes pulse { 0% { opacity: .55; transform: scale(1); } 100% { opacity: 0; transform: scale(2.2); } }
+  .blink { animation: blink 4s ease-in-out infinite; }
+  @keyframes blink { 0%, 38% { opacity: 0; } 42%, 70% { opacity: 1; } 78%, 100% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .flow, .pulse, .blink { animation: none; } .blink { opacity: 1; } }
 
   @media (max-width: 900px) {
-    .topbar { flex-wrap: wrap; gap: 12px; }
-    .tabs { order: 3; margin-left: 0; width: 100%; }
-    .hero, .me { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-    .hero h1 { font-size: 34px; }
-    .stats { grid-template-columns: 1fr 1fr; }
-    .stats > div:nth-child(2) { border-right: 0; }
-    .stats > div:nth-child(-n+2) { border-bottom: 1px solid var(--ridge); }
-    .how ol { grid-template-columns: 1fr 1fr; }
+    .links { display: none; }
+    .split, .final { grid-template-columns: 1fr; gap: 28px; }
+    .rules, .stats { grid-template-columns: 1fr 1fr; }
+    .stage { padding: 14px; border-radius: 20px; }
+    .stage-foot { grid-template-columns: 1fr; }
+    .proof { overflow-x: auto; }
+    .proof table { min-width: 640px; }
+    footer .wrap { grid-template-columns: 1fr 1fr; }
   }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <nav class="topbar">
-    <a class="logo" href="#vault" aria-label="Barq home">
-      <svg viewBox="0 0 100 100" aria-hidden="true"><defs>
-        <path id="bq" d="M18 8 H56 a18.5 18.5 0 0 1 0 37 H18Z M18 47 H60 a22.5 22.5 0 0 1 0 45 H18Z M18 40 H40 V52 H18Z"/>
-        <clipPath id="bqa"><polygon points="0,0 62,0 58,8 36,52 52,52 40,92 36,100 0,100"/></clipPath>
-        <clipPath id="bqb"><polygon points="68.8,0 100,0 100,100 35.2,100 40,92 70,42 54,42 66,8"/></clipPath></defs>
-        <use href="#bq" fill="#5B8CFF" clip-path="url(#bqa)"/><use href="#bq" fill="#F27FD0" clip-path="url(#bqb)"/></svg>
-      <span>barq</span>
-    </a>
-    <div class="tabs" role="tablist">
-      <button role="tab" id="tab-vault" aria-selected="true">Vault</button>
-      <button role="tab" id="tab-engine" aria-selected="false">Live engine</button>
+<nav>
+  <div class="wrap">
+    <a class="logo" href="/"><img src="mark.svg" alt=""><b>barq</b></a>
+    <div class="links">
+      <a href="#how">How it works</a>
+      <a href="#rules">The rules</a>
+      <a href="#vault">Vault</a>
+      <a href="#proof">Proof</a>
+      <a href="https://github.com/nedsoft057/Barq">GitHub</a>
     </div>
-    <button class="connect" id="connect">Connect wallet</button>
-  </nav>
+    <a class="cta" href="/app/">Open app</a>
+  </div>
+</nav>
 
-  <main id="view-vault">
-    <section class="hero">
-      <div class="hero-copy">
-        <h1>Earn from options that are priced wrong.</h1>
-        <p>The same option often costs different amounts on Base and Unichain. Barq buys where it is cheap and sells where it is rich, on both chains within seconds, and every trade it makes can't lose at expiry. Deposit USDC and you own a share of what it earns.</p>
-      </div>
-      <div class="price-card">
-        <span class="lbl">Share price</span>
-        <b id="h-price">-</b>
-        <span class="sub" id="h-change">USDC per bqUSDC</span>
-        <svg id="spark" viewBox="0 0 300 70" preserveAspectRatio="none" aria-label="Share price history"></svg>
-      </div>
-    </section>
-
-    <section class="stats">
-      <div><span>Vault value</span><b id="s-tvl">-</b></div>
-      <div><span>On Base</span><b id="s-base">-</b><i class="bar"><em id="s-basebar"></em></i></div>
-      <div><span>On Unichain, relayed by Barq</span><b id="s-uni">-</b><small id="s-uniage"></small></div>
-      <div><span>Withdrawable now</span><b id="s-liquid">-</b></div>
-    </section>
-
-    <section class="me">
-      <div class="position">
-        <h2>Your position</h2>
-        <div id="pos-empty" class="pos-empty">Connect a wallet on Base Sepolia to deposit and track what you earn.</div>
-        <dl id="pos" hidden>
-          <div><dt>Value</dt><dd id="p-value">-</dd></div>
-          <div><dt>Deposited</dt><dd id="p-principal">-</dd></div>
-          <div><dt>Earned</dt><dd id="p-earned">-</dd></div>
-          <div><dt>Shares</dt><dd id="p-shares">-</dd></div>
-          <div><dt>Your share of the vault</dt><dd id="p-share">-</dd></div>
-        </dl>
-        <p class="pos-note" id="pos-note" hidden>Your value updates every time Barq closes a crease on either chain.</p>
-      </div>
-      <div class="actions">
-        <div class="seg" role="tablist">
-          <button id="mode-dep" aria-selected="true">Deposit</button>
-          <button id="mode-wd" aria-selected="false">Withdraw</button>
-        </div>
-        <label class="amt"><span id="amt-label">Amount (USDC)</span>
-          <div class="amt-row"><input id="amt" inputmode="decimal" placeholder="0.00" autocomplete="off"><button id="max" type="button">Max</button></div>
-          <small id="amt-hint">Wallet: -</small>
-        </label>
-        <button class="primary" id="go" disabled>Connect wallet first</button>
-        <button class="ghost" id="faucet" disabled>Get 1,000 test USDC</button>
-        <p class="msg" id="msg" role="status"></p>
-      </div>
-    </section>
-
-    <section class="how">
-      <h2>How Barq earns</h2>
-      <ol>
-        <li><b>It watches two markets as one.</b> Barq lives on Reactive Network and reads every option price on Base and Unichain the moment it changes.</li>
-        <li><b>It spots prices that can't be right.</b> Four rules every option price must obey. When one breaks, there is free money on the table.</li>
-        <li><b>It trades both chains in seconds.</b> One buy, one sell, on different chains, each filled 0 to 2 seconds after the price moved. If one side fails, Barq undoes the other on its own.</li>
-        <li><b>The vault keeps score across chains.</b> Barq reports the Unichain side's value back to this vault, so the share price you see includes both chains.</li>
-      </ol>
-    </section>
-  </main>
-
-  <main id="view-engine" hidden>
-  <header>
-    <div>
-      <h2 class="eng-title">One surface across two chains</h2>
-      <p class="eng-sub">Live option prices on both venues, the four rules, and every trade Barq has made, with on-chain proof.</p>
-    </div>
-    <div class="vitals" aria-live="polite">
-      <div class="vital"><b id="v-arbs">0</b><span>Creases fixed</span></div>
-      <div class="vital"><b id="v-lat">-</b><span>Avg origin to fill</span></div>
-      <div class="vital"><b id="v-pnl">-</b><span>Edge captured</span></div>
-      <div class="vital"><b id="v-state"><span class="live-dot" id="dot"></span><span id="v-status">Connecting</span></b><span>Barq on Lasna</span></div>
-    </div>
-  </header>
-  <div class="stage" id="stage">
-    <div class="venue base">
-      <h2><i></i>Base Sepolia <small id="spot-base"></small></h2>
-      <table class="grid" id="grid-0" aria-label="Base Sepolia call premiums"></table>
-    </div>
-    <div class="lane"><div class="hub"><b>Reactive Lasna</b>watching both</div></div>
-    <div class="venue uni">
-      <h2><small id="spot-uni"></small>Unichain Sepolia<i></i></h2>
-      <table class="grid" id="grid-1" aria-label="Unichain Sepolia call premiums"></table>
-    </div>
-    <svg class="arcs" id="arcs" aria-hidden="true"></svg>
+<header class="hero wrap">
+  <span class="pill"><i></i>Live on Base Sepolia, Unichain Sepolia and Reactive Lasna</span>
+  <h1>Options priced right, on every chain.</h1>
+  <p>The same option often costs a different amount on Base and on Unichain. Barq spots the gap, trades both chains within seconds, and every trade it makes can't lose at expiry. Deposit USDC and earn a share of every gap it closes.</p>
+  <div class="btns">
+    <a class="btn dark" href="/app/">Deposit in the vault</a>
+    <a class="btn light" href="/app/#engine">Watch the engine live</a>
   </div>
 
-  <section class="rules" id="rules" aria-label="No-arbitrage rules"></section>
+  <div class="stage" aria-label="Animation: the same option's price on two chains drifts apart, then Barq trades and the prices snap back together">
+    <div class="stage-head">
+      <div class="legend"><span style="--c:#2f6bff">Base price</span><span style="--c:#e65bbd">Unichain price</span></div>
+      <span id="hero-state">Watching both chains</span>
+    </div>
+    <svg id="hero-svg" viewBox="0 0 900 300" role="img" aria-hidden="true">
+      <defs>
+        <linearGradient id="gap" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#2f6bff" stop-opacity=".12"/><stop offset="1" stop-color="#e65bbd" stop-opacity=".12"/></linearGradient>
+      </defs>
+      <g stroke="#e9eef9" stroke-width="1">
+        <line x1="0" y1="60" x2="900" y2="60"/><line x1="0" y1="120" x2="900" y2="120"/><line x1="0" y1="180" x2="900" y2="180"/><line x1="0" y1="240" x2="900" y2="240"/>
+      </g>
+      <path id="gap-fill" fill="url(#gap)"/>
+      <path id="line-base" fill="none" stroke="#2f6bff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+      <path id="line-uni" fill="none" stroke="#e65bbd" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+      <g id="bolt" opacity="0">
+        <path d="M0 0 L-16 44 H-2 L-12 88 L18 34 H4 L14 0Z" fill="#2f6bff"/>
+      </g>
+      <g id="tags" font-family="IBM Plex Mono, monospace" font-size="13">
+        <g id="tag-base"><rect rx="8" width="96" height="26" fill="#2f6bff"/><text x="10" y="17" fill="#fff" id="tag-base-t">4.00</text></g>
+        <g id="tag-uni"><rect rx="8" width="96" height="26" fill="#e65bbd"/><text x="10" y="17" fill="#fff" id="tag-uni-t">4.00</text></g>
+      </g>
+    </svg>
+    <div class="stage-foot">
+      <div class="chip"><span>Gap Barq is watching</span><b id="chip-gap">0.00 USDC</b></div>
+      <div class="chip"><span>Quote to fill, measured live</span><b>0 to 2 s</b></div>
+      <div class="chip"><span>Earned by the vault in this loop</span><b id="chip-earn">+0.00</b></div>
+    </div>
+  </div>
 
-  <section class="feed">
-    <h2>The loop, on-chain</h2>
-    <p>Every arb Barq has run: the quote that creased the surface, the reactive transaction on Lasna, and the callbacks that filled on each chain. Latency is measured from the origin quote's block time to each fill's block time.</p>
-    <div id="feed"><div class="empty">No creases yet. The surface is flat, so Barq is waiting.</div></div>
+  <div class="strip">
+    <span><b>2</b> chains traded as one market</span>
+    <span><b>4</b> no-arbitrage rules checked on every quote</span>
+    <span><b>1,560</b> test scenarios per run</span>
+    <span><b>0</b> servers or bots</span>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="block split" id="how">
+    <div>
+      <span class="kicker">How it works</span>
+      <h2>One brain, two chains, one loop.</h2>
+      <p class="lede">Barq is a Reactive contract. It doesn't poll and it doesn't run on a server: Reactive Network delivers every price change to it, and it answers with transactions on both chains.</p>
+      <ol class="steps">
+        <li><span class="n">1</span><div><b>A price moves</b>An option quote changes on Unichain.</div></li>
+        <li><span class="n">2</span><div><b>Barq reacts on Lasna</b>It merges both chains into one surface and checks the rules.</div></li>
+        <li><span class="n">3</span><div><b>Both sides fill</b>A buy on the cheap chain and a sell on the rich one, 0 to 2 seconds after the quote moved.</div></li>
+      </ol>
+    </div>
+    <div class="panel" aria-label="Animation of the loop between Unichain, Reactive Lasna and Base">
+      <svg viewBox="0 0 520 360" role="img" aria-hidden="true" font-family="Instrument Sans, sans-serif">
+        <path id="p1" d="M110 90 C 200 90, 200 180, 260 180" fill="none" stroke="#c9d6f5" stroke-width="2"/>
+        <path id="p2" d="M260 180 C 330 180, 330 90, 410 90" fill="none" stroke="#c9d6f5" stroke-width="2"/>
+        <path id="p3" d="M260 180 C 330 180, 330 270, 410 270" fill="none" stroke="#c9d6f5" stroke-width="2"/>
+        <path d="M110 90 C 200 90, 200 180, 260 180" fill="none" stroke="#e65bbd" stroke-width="2" class="flow"/>
+        <path d="M260 180 C 330 180, 330 90, 410 90" fill="none" stroke="#2f6bff" stroke-width="2" class="flow"/>
+        <path d="M260 180 C 330 180, 330 270, 410 270" fill="none" stroke="#e65bbd" stroke-width="2" class="flow"/>
+        <circle r="6" fill="#e65bbd"><animateMotion dur="3s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;.33;1" calcMode="linear"><mpath href="#p1"/></animateMotion></circle>
+        <circle r="6" fill="#2f6bff"><animateMotion dur="3s" repeatCount="indefinite" keyPoints="0;0;1;1" keyTimes="0;.33;.7;1" calcMode="linear"><mpath href="#p2"/></animateMotion></circle>
+        <circle r="6" fill="#e65bbd"><animateMotion dur="3s" repeatCount="indefinite" keyPoints="0;0;1;1" keyTimes="0;.33;.8;1" calcMode="linear"><mpath href="#p3"/></animateMotion></circle>
+
+        <g transform="translate(40 62)"><rect width="140" height="56" rx="14" fill="#fde8f6"/><text x="16" y="24" font-size="13" fill="#9b2f7d">Unichain</text><text x="16" y="42" font-size="12" fill="#66718f">quote 4.00 → 6.00</text></g>
+        <g transform="translate(196 146)"><circle cx="64" cy="34" r="34" fill="#2f6bff" class="pulse"/><rect width="128" height="68" rx="18" fill="#0d1530"/><text x="64" y="30" font-size="14" fill="#fff" text-anchor="middle" font-weight="600">Barq</text><text x="64" y="48" font-size="11" fill="#9fb0d9" text-anchor="middle">Reactive Lasna</text></g>
+        <g transform="translate(380 62)"><rect width="128" height="56" rx="14" fill="#e3ecff"/><text x="16" y="24" font-size="13" fill="#1f4fd1">Base</text><text x="16" y="42" font-size="12" fill="#66718f">buy at 4.00 · 1s</text></g>
+        <g transform="translate(380 242)"><rect width="128" height="56" rx="14" fill="#fde8f6"/><text x="16" y="24" font-size="13" fill="#9b2f7d">Unichain</text><text x="16" y="42" font-size="12" fill="#66718f">sell at 6.00 · 2s</text></g>
+        <text x="40" y="330" font-size="12" fill="#66718f">Measured on testnet: origin quote to fill, by block time.</text>
+      </svg>
+    </div>
   </section>
 
-  </main>
+  <section class="block" id="rules">
+    <span class="kicker">The rules</span>
+    <h2>Four things an option price can never do.</h2>
+    <p class="lede">These hold on any market, whatever the stock does. When one breaks, there's a trade that can't lose at expiry. Barq checks all four across both chains on every single quote.</p>
+    <div class="rules">
+      <div class="rule">
+        <svg viewBox="0 0 200 110" aria-hidden="true">
+          <line x1="20" y1="80" x2="180" y2="80" stroke="#d7e1f7"/>
+          <rect x="50" width="30" rx="6" fill="#2f6bff"><animate attributeName="height" values="40;40;40" dur="4s" repeatCount="indefinite"/><animate attributeName="y" values="40;40;40" dur="4s" repeatCount="indefinite"/></rect>
+          <rect x="120" width="30" rx="6" fill="#e65bbd"><animate attributeName="height" values="40;64;40;40" keyTimes="0;.4;.7;1" dur="4s" repeatCount="indefinite"/><animate attributeName="y" values="40;16;40;40" keyTimes="0;.4;.7;1" dur="4s" repeatCount="indefinite"/></rect>
+          <text x="35" y="100" font-size="10" fill="#66718f" font-family="IBM Plex Mono">Base</text><text x="106" y="100" font-size="10" fill="#66718f" font-family="IBM Plex Mono">Unichain</text>
+        </svg>
+        <h3>Same option, same price</h3><p>One option, two chains, two prices. Buy the cheap one, sell the rich one.</p>
+      </div>
+      <div class="rule">
+        <svg viewBox="0 0 200 110" aria-hidden="true">
+          <path fill="none" stroke="#2f6bff" stroke-width="3" stroke-linecap="round"><animate attributeName="d" values="M20 30 L70 50 L120 70 L180 85;M20 30 L70 50 L120 30 L180 85;M20 30 L70 50 L120 70 L180 85;M20 30 L70 50 L120 70 L180 85" keyTimes="0;.4;.7;1" dur="4s" repeatCount="indefinite"/></path>
+        </svg>
+        <h3>Higher strike, lower price</h3><p>A call with a higher strike is never worth more than one with a lower strike.</p>
+      </div>
+      <div class="rule">
+        <svg viewBox="0 0 200 110" aria-hidden="true">
+          <path fill="none" stroke="#2f6bff" stroke-width="3" stroke-linecap="round"><animate attributeName="d" values="M20 20 Q 100 95 180 90;M20 20 Q 100 10 180 90;M20 20 Q 100 95 180 90;M20 20 Q 100 95 180 90" keyTimes="0;.4;.7;1" dur="4s" repeatCount="indefinite"/></path>
+        </svg>
+        <h3>The curve bends one way</h3><p>A middle strike can't cost more than the average of its neighbours.</p>
+      </div>
+      <div class="rule">
+        <svg viewBox="0 0 200 110" aria-hidden="true">
+          <rect x="40" y="50" width="40" height="30" rx="6" fill="#c9d6f5"><animate attributeName="height" values="30;62;30;30" keyTimes="0;.4;.7;1" dur="4s" repeatCount="indefinite"/><animate attributeName="y" values="50;18;50;50" keyTimes="0;.4;.7;1" dur="4s" repeatCount="indefinite"/></rect>
+          <rect x="120" y="30" width="40" height="50" rx="6" fill="#2f6bff"/>
+          <text x="38" y="100" font-size="10" fill="#66718f" font-family="IBM Plex Mono">7 days</text><text x="116" y="100" font-size="10" fill="#66718f" font-family="IBM Plex Mono">30 days</text>
+        </svg>
+        <h3>More time, more value</h3><p>The same call with less time left can't cost more than the longer one.</p>
+      </div>
+    </div>
+  </section>
 
-  <footer>
-    <span>Built by Favour for the Reactive Omni Buildathon.</span>
-    <span id="err" class="err"></span>
-  </footer>
-</div>
+  <section class="block split" id="safety">
+    <div class="panel" aria-label="Animation: one side of a trade fails and Barq reverses the other">
+      <svg viewBox="0 0 520 300" role="img" aria-hidden="true" font-family="Instrument Sans, sans-serif">
+        <g font-size="13">
+          <rect x="30" y="40" width="140" height="54" rx="14" fill="#e3ecff"/><text x="48" y="64" fill="#1f4fd1">Base</text><text x="48" y="82" fill="#66718f" font-size="12">bought at 4.00</text>
+          <rect x="30" y="200" width="140" height="54" rx="14" fill="#fde8f6"/><text x="48" y="224" fill="#9b2f7d">Unichain</text><text x="48" y="242" fill="#66718f" font-size="12">liquidity pulled</text>
+          <g class="blink"><circle cx="186" cy="227" r="11" fill="#e0583a"/><path d="M181 222 L191 232 M191 222 L181 232" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></g>
+          <rect x="300" y="120" width="190" height="60" rx="16" fill="#0d1530"/><text x="320" y="146" fill="#fff" font-weight="600">Barq sees one leg</text><text x="320" y="164" fill="#9fb0d9" font-size="12">PENDING → UNWINDING</text>
+          <path d="M170 227 C 240 227, 250 160, 300 150" fill="none" stroke="#e0583a" stroke-width="2" class="flow"/>
+          <path d="M300 140 C 240 110, 230 67, 170 67" fill="none" stroke="#2f6bff" stroke-width="2" class="flow"/>
+          <g class="blink"><rect x="30" y="110" width="186" height="30" rx="10" fill="#e9f8f1"/><text x="44" y="130" fill="#0b7a50" font-size="12">Base leg sold back · flat</text></g>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <span class="kicker">Built for failure</span>
+      <h2>If one side fails, Barq undoes the other.</h2>
+      <p class="lede">Two chains can't settle in one transaction, so every trade runs a small state machine. If a side fails or goes silent past its deadline, Barq reverses whatever filled. It's never left holding one leg. This happened live on testnet: Unichain failed on purpose, Base filled, and Barq unwound Base on its own.</p>
+    </div>
+  </section>
+
+  <section class="block split" id="vault">
+    <div>
+      <span class="kicker">The vault</span>
+      <h2>Deposit once. Earn from every gap, on both chains.</h2>
+      <p class="lede">Deposit USDC on Base and receive bqUSDC shares. Your USDC becomes Barq's trading capital. Barq also reports the Unichain side's value back to the vault through Reactive, so the share price always counts both chains, with no bridge and no oracle.</p>
+      <div class="btns" style="margin-top:24px"><a class="btn dark" href="/app/">Open the vault</a></div>
+    </div>
+    <div class="panel" aria-label="Animation: deposits flow into the vault, Barq relays value from Unichain, and the share price rises">
+      <svg viewBox="0 0 520 320" role="img" aria-hidden="true" font-family="Instrument Sans, sans-serif">
+        <path id="d1" d="M40 70 C 120 70, 150 150, 220 160" fill="none" stroke="#c9d6f5" stroke-width="2"/>
+        <path id="d2" d="M40 250 C 120 250, 150 170, 220 160" fill="none" stroke="#c9d6f5" stroke-width="2"/>
+        <path id="d3" d="M470 260 C 420 260, 380 200, 330 175" fill="none" stroke="#e65bbd" stroke-width="2" class="flow"/>
+        <circle r="7" fill="#2f6bff"><animateMotion dur="2.6s" repeatCount="indefinite"><mpath href="#d1"/></animateMotion></circle>
+        <circle r="7" fill="#2f6bff"><animateMotion dur="2.6s" begin="1.3s" repeatCount="indefinite"><mpath href="#d2"/></animateMotion></circle>
+        <circle r="5" fill="#e65bbd"><animateMotion dur="1.8s" repeatCount="indefinite"><mpath href="#d3"/></animateMotion></circle>
+        <text x="20" y="56" font-size="12" fill="#66718f">deposit 500</text><text x="20" y="276" font-size="12" fill="#66718f">deposit 1,000</text>
+        <rect x="200" y="110" width="140" height="100" rx="22" fill="#0d1530"/>
+        <image href="mark.svg" x="252" y="124" width="36" height="36"/>
+        <text x="270" y="180" font-size="13" fill="#fff" text-anchor="middle" font-weight="600">Barq vault</text>
+        <text x="270" y="196" font-size="11" fill="#9fb0d9" text-anchor="middle">bqUSDC</text>
+        <g transform="translate(380 40)"><rect width="120" height="64" rx="14" fill="#e3ecff"/><text x="14" y="24" font-size="12" fill="#1f4fd1">Share price</text><text x="14" y="48" font-size="19" fill="#0d1530" font-family="IBM Plex Mono" id="vault-price">1.000000</text></g>
+        <text x="320" y="300" font-size="12" fill="#9b2f7d">Unichain value, relayed by Barq</text>
+      </svg>
+    </div>
+  </section>
+
+  <section class="block" id="proof">
+    <span class="kicker">Proof</span>
+    <h2>Every claim on this page is on-chain.</h2>
+    <p class="lede">From the first live run on testnet: one quote moved, Barq closed the gap three times, then a forced failure and its unwind.</p>
+    <div class="stats">
+      <div class="stat"><b>0 to 2s</b><span>from the quote moving to each fill landing</span></div>
+      <div class="stat"><b>4</b><span>live arbs, including one forced failure</span></div>
+      <div class="stat"><b>1,560</b><span>test scenarios per run, 6 properties fuzzed</span></div>
+      <div class="stat"><b>0</b><span>off-chain bots, keepers or servers</span></div>
+    </div>
+    <div class="proof">
+      <table>
+        <thead><tr><th>Trade</th><th>Quote moved</th><th>Barq reacted</th><th>Base</th><th>Unichain</th><th>Result</th></tr></thead>
+        <tbody>
+          <tr><td>#1 same strike, edge 2.00</td><td><a href="https://sepolia.uniscan.xyz/tx/0x36f4ccf85ade66cd55feeaa574d383c87d4cbb2d68f2aee16dfd8bdce7948982">0x36f4…8982</a></td><td><a href="https://lasna.reactscan.net/tx/0x5bef776669048bf99014937093ad8b2285e7b302e70d490ac58558c191f6930d">0x5bef…930d</a></td><td><a href="https://sepolia.basescan.org/tx/0xb74097da93a8f2975056df02b8080c15f95dc22559ee4d4c008fe0df5fd84004">buy · 0s</a></td><td><a href="https://sepolia.uniscan.xyz/tx/0x3604614891a223d7574900122361050b8f619aa534c2daf44b543fcda5e9b959">sell · 2s</a></td><td><span class="tag">Filled</span></td></tr>
+          <tr><td>#2 same strike, edge 1.50</td><td><a href="https://sepolia.uniscan.xyz/tx/0x3604614891a223d7574900122361050b8f619aa534c2daf44b543fcda5e9b959">0x3604…b959</a></td><td><a href="https://lasna.reactscan.net/tx/0xab69f99824567256392a9b86ad496f2592b76d92c9c972c4c3c06b8206ed43da">0xab69…43da</a></td><td><a href="https://sepolia.basescan.org/tx/0xbe1d168c542843921889eb0f0bfb6324e20f40e2fbf28993de5639414d15e536">buy · 1s</a></td><td><a href="https://sepolia.uniscan.xyz/tx/0xfad04db4b73ae5e2cad4065e7eac16c9534d05ddc9131ff14e0e19bde273e7bf">sell · 2s</a></td><td><span class="tag">Filled</span></td></tr>
+          <tr><td>#3 same strike, edge 1.00</td><td><a href="https://sepolia.uniscan.xyz/tx/0xfad04db4b73ae5e2cad4065e7eac16c9534d05ddc9131ff14e0e19bde273e7bf">0xfad0…e7bf</a></td><td><a href="https://lasna.reactscan.net/tx/0x7c3380dc97f625c20009a638eeefab06d26f1663f7a2445d54d209cdc0277bf8">0x7c33…7bf8</a></td><td><a href="https://sepolia.basescan.org/tx/0x167105a0a932792c59b8ef2632fe45a5735b4e8c2514d37a30b10e9114e5b754">buy · 1s</a></td><td><a href="https://sepolia.uniscan.xyz/tx/0xbfb54eda3fd73b939188b0c3b3e8882038c3ebd8284d132d60773f1a11b03ffa">sell · 2s</a></td><td><span class="tag">Filled</span></td></tr>
+          <tr><td>#4 forced failure</td><td><a href="https://sepolia.uniscan.xyz/tx/0xbf88b7374036769d692be4467f9ad083f34cbd53881a1ce02a0a1523c77d131e">0xbf88…131e</a></td><td><a href="https://lasna.reactscan.net/tx/0x81b77bdc44152a3556ec1098db7cc2a48bc51f75814f0f3bba2ea02b1a875931">0x81b7…5931</a></td><td><a href="https://sepolia.basescan.org/tx/0x1fca683c5351520b7e5f068c60909561932332babcbb41763d12ee2020e083cf">unwound</a></td><td><a href="https://sepolia.uniscan.xyz/tx/0x149dd3cbedac23566cad16e61d13192e916662e522a9d9da94dfca2f9357516b">failed · 2s</a></td><td><span class="tag warn">Unwound</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="final">
+    <div class="panel"><span class="kicker">Use it</span><h3>Try the vault on testnet</h3><p>Connect a wallet on Base Sepolia, grab 1,000 test USDC in one tap, deposit, and watch your share of every closed gap.</p><a class="btn dark" href="/app/">Open app</a></div>
+    <div class="panel"><span class="kicker">Read it</span><h3>See how it's built</h3><p>The contracts, the state machine, the cross-chain value relay, and the tests that try to break them.</p><a class="btn light" href="https://github.com/nedsoft057/Barq/blob/main/ARCHITECTURE.md">Read the architecture</a></div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div><a class="logo" href="/" style="color:#fff"><img src="mark.svg" alt=""><b>barq</b></a><p>Barq is Arabic for lightning. Built by Favour for the Reactive Omni Buildathon. Testnet only: no real funds.</p></div>
+    <div><h4>Product</h4><a href="/app/">Vault</a><a href="/app/#engine">Live engine</a><a href="#proof">Proof</a></div>
+    <div><h4>Build</h4><a href="https://github.com/nedsoft057/Barq">GitHub</a><a href="https://github.com/nedsoft057/Barq/blob/main/ARCHITECTURE.md">Architecture</a><a href="https://github.com/nedsoft057/Barq#tests">Tests</a></div>
+    <div><h4>Networks</h4><a href="https://reactive.network">Reactive Network</a><a href="https://sepolia.basescan.org">Base Sepolia</a><a href="https://sepolia.uniscan.xyz">Unichain Sepolia</a></div>
+  </div>
+</footer>
 
 <script>
-const KINDS = { 1: "Same strike", 2: "Vertical", 3: "Butterfly", 4: "Calendar" };
-const STATUS = ["NONE", "PENDING", "DONE", "FAILING", "UNWINDING", "UNWOUND", "ABORTED"];
-const STATUS_LABEL = { DONE: "Filled", UNWOUND: "Unwound", ABORTED: "Aborted", PENDING: "In flight", FAILING: "One side failed", UNWINDING: "Unwinding" };
-const RULES = [
-  { key: 1, name: "Same strike", text: "The same call should cost the same on both chains." },
-  { key: 2, name: "Vertical", text: "A higher strike call can never cost more than a lower one." },
-  { key: 3, name: "Butterfly", text: "A middle strike can never cost more than the average of its neighbours." },
-  { key: 4, name: "Calendar", text: "A near-dated call can never cost more than the far-dated one." },
-];
-const EXPLORER = {
-  base: "https://sepolia.basescan.org/tx/",
-  uni: "https://sepolia.uniscan.xyz/tx/",
-  lasna: "https://lasna.reactscan.net/tx/",
-};
-const POOL_ABI = [
-  "function surface() view returns (uint256[4][2])",
-  "function config() view returns (uint256 spot, uint256 cap, uint256 impact, uint64[2] exp, uint256[4] k)",
-];
-const BARQ_ABI = [
-  "function nextArbId() view returns (uint256)",
-  "function activeArb() view returns (uint256)",
-  "function arbs(uint256) view returns (uint8 status, uint8 kind, uint8 expiry, uint8 strike, uint8 sidesMask, uint8 filledMask, uint8 failedMask, uint8 unwindMask, uint64 originTs, uint64 deadline, int256 edge)",
-  "function legsOf(uint256, uint8) view returns ((uint8 expiry, uint8 strike, bool isBuy, uint64 qty, uint256 limit)[])",
-  "function params() view returns (uint256 minEdge, uint64 qty, uint16 slippageBps, uint32 timeoutSecs, uint64 gasLimit, uint256 cap, uint16 impactBps)",
-  "event CreaseFound(uint256 indexed arbId, uint8 indexed kind, uint8 expiry, uint8 strike, int256 edge, uint256 originTs, uint256 originChainId, uint256 originTxHash)",
-  "event UnwindDispatched(uint256 indexed arbId, uint8 indexed side, string why)",
-];
-const EXEC_ABI = [
-  "event LegsFilled(uint256 indexed arbId, uint8 indexed side, uint256 originTs, uint256 execTs, int256 cashFlow, uint256 usdcBalance)",
-  "event LegsFailed(uint256 indexed arbId, uint8 indexed side, uint256 originTs, uint256 execTs, bytes reason, uint256 usdcBalance)",
-  "event LegsUnwound(uint256 indexed arbId, uint8 indexed side, bool success, uint256 execTs, int256 cashFlow, uint256 usdcBalance)",
-];
-
-const $ = (id) => document.getElementById(id);
-const usd = (x) => Number(ethers.formatUnits(x, 6));
-const short = (h) => h ? h.slice(0, 10) + "…" + h.slice(-6) : "";
-const CHAIN_BY_ID = { 84532: "base", 1301: "uni", 5318007: "lasna" };
-
-let cfg, prov = {}, pools = [], barq, sysc, execs = [], meta = [];
-let px = [null, null], prevPx = [null, null];
-const arbs = new Map();
-const logCursor = {};
-let seenArbIds = new Set(), firstLoad = true;
-
-// --- Black-Scholes (r = 0) for implied volatility display ---------------------------
-function ncdf(x) {
-  const t = 1 / (1 + 0.2316419 * Math.abs(x));
-  const d = 0.3989423 * Math.exp(-x * x / 2);
-  const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
-  return x > 0 ? 1 - p : p;
-}
-function bsCall(S, K, T, v) {
-  if (T <= 0 || v <= 0) return Math.max(S - K, 0);
-  const d1 = (Math.log(S / K) + 0.5 * v * v * T) / (v * Math.sqrt(T));
-  return S * ncdf(d1) - K * ncdf(d1 - v * Math.sqrt(T));
-}
-function impliedVol(price, S, K, T) {
-  if (price <= Math.max(S - K, 0) + 1e-6) return null;
-  let lo = 0.001, hi = 5;
-  for (let i = 0; i < 80; i++) {
-    const mid = (lo + hi) / 2;
-    if (bsCall(S, K, T, mid) > price) hi = mid; else lo = mid;
-  }
-  return (lo + hi) / 2;
-}
-
-// --- rendering ----------------------------------------------------------------------
-function renderGrids() {
-  for (let v = 0; v < 2; v++) {
-    const m = meta[v], g = $("grid-" + v);
-    if (!m || !px[v]) continue;
-    const now = Date.now() / 1000;
-    let html = "<tr><th></th>" + m.strikes.map((k) => `<th>${k}</th>`).join("") + "</tr>";
-    for (let e = 0; e < 2; e++) {
-      const days = Math.max(0, Math.round((m.expiries[e] - now) / 86400));
-      html += `<tr><th class="row">${days}d</th>`;
-      for (let k = 0; k < 4; k++) {
-        const p = px[v][e][k];
-        const T = Math.max((m.expiries[e] - now) / (365 * 86400), 1e-6);
-        const iv = impliedVol(p, m.spot, m.strikes[k], T);
-        const moved = prevPx[v] && prevPx[v][e][k] !== p;
-        html += `<td class="cell${moved ? " moved" : ""}" id="c-${v}-${e}-${k}"><div class="p">${p.toFixed(2)}</div><div class="iv">${iv ? (iv * 100).toFixed(1) + "% IV" : "below intrinsic"}</div></td>`;
-      }
-      html += "</tr>";
-    }
-    g.innerHTML = html;
-    $(v ? "spot-uni" : "spot-base").textContent = `spot ${m.spot.toFixed(2)}`;
-  }
-}
-
-function worstByRule() {
-  if (!px[0] || !px[1]) return {};
-  const lo = (e, k) => Math.min(px[0][e][k], px[1][e][k]);
-  const hi = (e, k) => Math.max(px[0][e][k], px[1][e][k]);
-  // for each rule keep the widest gap and the price impact it would cost to trade it
-  const w = {};
-  const imp = (cfg.impactBps || 0) / 10000;
-  const put = (r, gap, legSum) => { if (!w[r] || gap > w[r].gap) w[r] = { gap, cost: legSum * imp }; };
-  for (let e = 0; e < 2; e++) for (let k = 0; k < 4; k++) {
-    put(1, hi(e, k) - lo(e, k), hi(e, k) + lo(e, k));
-    if (k < 3) put(2, hi(e, k + 1) - lo(e, k), hi(e, k + 1) + lo(e, k));
-    if (k >= 1 && k < 3) put(3, 2 * hi(e, k) - lo(e, k - 1) - lo(e, k + 1), 2 * hi(e, k) + lo(e, k - 1) + lo(e, k + 1));
-  }
-  for (let k = 0; k < 4; k++) put(4, hi(0, k) - lo(1, k), hi(0, k) + lo(1, k));
-  return w;
-}
-
-function renderRules() {
-  const w = worstByRule();
-  const min = cfg.minEdge ?? 1;
-  $("rules").innerHTML = RULES.map((r) => {
-    const x = w[r.key];
-    if (!x) return `<div class="rule"><h3>${r.name}</h3><p>${r.text}</p><div class="gap">-</div></div>`;
-    const tradable = x.gap >= min && x.gap >= x.cost;
-    const state = x.gap <= 0.005 ? "holds" : tradable ? "creased, Barq trades it" : "thinner than its price impact, left alone";
-    return `<div class="rule${tradable ? " broken" : ""}"><h3>${r.name}</h3><p>${r.text}</p>
-      <div class="gap">${Math.max(x.gap, 0).toFixed(2)}<small>${state}</small></div></div>`;
-  }).join("");
-}
-
-function renderFeed() {
-  const list = [...arbs.values()].sort((a, b) => b.id - a.id).slice(0, 12);
-  if (!list.length) return;
-  let total = 0, latSum = 0, latN = 0, done = 0;
-  for (const a of arbs.values()) {
-    if (a.status === "DONE") { done++; total += a.edge || 0; }
-    for (const s of Object.values(a.sides)) if (s.ok) { latSum += s.latency; latN++; }
-  }
-  $("v-arbs").textContent = done;
-  $("v-lat").textContent = latN ? (latSum / latN).toFixed(1) + "s" : "-";
-  $("v-pnl").textContent = total ? total.toFixed(2) : "-";
-
-  $("feed").innerHTML = list.map((a) => {
-    const rows = [];
-    if (a.originTx) rows.push(`<li><span class="step">Quote moved</span><a href="${EXPLORER[a.originChain]}${a.originTx}" target="_blank" rel="noopener">${a.originChain === "base" ? "Base" : "Unichain"} ${short(a.originTx)}</a><span></span></li>`);
-    if (a.reactiveTx) rows.push(`<li><span class="step">Barq reacted</span><a href="${EXPLORER.lasna}${a.reactiveTx}" target="_blank" rel="noopener">Lasna ${short(a.reactiveTx)}</a><span></span></li>`);
-    for (const k of ["base", "uni"]) {
-      const s = a.sides[k];
-      if (!s) continue;
-      const name = k === "base" ? "Base" : "Unichain";
-      rows.push(`<li class="${s.ok ? "" : "fail"}"><span class="step">${s.ok ? "Filled" : "Failed"}</span><a href="${EXPLORER[k]}${s.tx}" target="_blank" rel="noopener">${name} ${short(s.tx)}</a><span class="lat">${s.latency}s</span></li>`);
-    }
-    for (const k of ["base", "uni"]) {
-      const u = a.unwinds[k];
-      if (!u) continue;
-      rows.push(`<li><span class="step">Unwound</span><a href="${EXPLORER[k]}${u.tx}" target="_blank" rel="noopener">${k === "base" ? "Base" : "Unichain"} ${short(u.tx)}</a><span></span></li>`);
-    }
-    const where = a.kind === 4 ? `strike ${meta[0]?.strikes[a.strike] ?? ""}` : `${a.expiry === 0 ? "near" : "far"} ${meta[0]?.strikes[a.strike] ?? ""}`;
-    return `<article class="arb"><div class="id">#${a.id}</div><div>
-      <div class="head"><strong>${KINDS[a.kind] || "Crease"} ${where}</strong>
-      <span class="edge">${a.edge != null ? a.edge.toFixed(2) + " USDC edge" : ""}</span>
-      <span class="badge ${a.status}">${STATUS_LABEL[a.status] || a.status}</span></div>
-      <ol class="loop">${rows.join("")}</ol></div></article>`;
-  }).join("");
-}
-
-// The one moment of motion: a bolt drawn between the cells Barq just traded.
-async function strike(arbId) {
-  const svg = $("arcs"), stage = $("stage").getBoundingClientRect();
-  let legs = [[], []];
-  try { legs = [await barq.legsOf(arbId, 0), await barq.legsOf(arbId, 1)]; } catch {}
-  const cells = [];
-  for (let v = 0; v < 2; v++) for (const l of legs[v]) {
-    const el = $(`c-${v}-${Number(l.expiry)}-${Number(l.strike)}`);
-    if (el) { el.classList.add("hot"); cells.push({ el, v, buy: l.isBuy }); setTimeout(() => el.classList.remove("hot"), 2400); }
-  }
-  const from = cells.find((c) => c.buy) || cells[0], to = cells.find((c) => !c.buy) || cells[1];
-  if (!from || !to || from === to) return;
-  const a = from.el.getBoundingClientRect(), b = to.el.getBoundingClientRect();
-  // arch from the top of one cell to the top of the other, passing above both grids
-  const x1 = a.left + a.width / 2 - stage.left, y1 = a.top - stage.top;
-  const x2 = b.left + b.width / 2 - stage.left, y2 = b.top - stage.top;
-  const cx = (x1 + x2) / 2, cy = Math.min(y1, y2) - 95;
-  const pts = [];
-  const n = 14;
-  for (let i = 0; i <= n; i++) {
-    const t = i / n, u = 1 - t;
-    let x = u * u * x1 + 2 * u * t * cx + t * t * x2;
-    let y = u * u * y1 + 2 * u * t * cy + t * t * y2;
-    if (i > 0 && i < n) y += (i % 2 ? 1 : -1) * (5 + Math.random() * 8);
-    pts.push([x, y]);
-  }
-  const d = "M" + pts.map((p) => p.join(",")).join(" L");
-  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-  path.setAttribute("d", d);
-  path.setAttribute("class", "arc");
-  svg.appendChild(path);
+// Hero: two price lines drift apart, Barq strikes, they snap back level. Loops.
+(() => {
+  const W = 900, N = 60, mid = 150;
+  const base = document.getElementById("line-base"), uni = document.getElementById("line-uni"), fill = document.getElementById("gap-fill");
+  const bolt = document.getElementById("bolt"), tb = document.getElementById("tag-base"), tu = document.getElementById("tag-uni");
+  const tbt = document.getElementById("tag-base-t"), tut = document.getElementById("tag-uni-t");
+  const state = document.getElementById("hero-state"), gapEl = document.getElementById("chip-gap"), earnEl = document.getElementById("chip-earn");
+  const vp = document.getElementById("vault-price");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const len = path.getTotalLength();
-  if (!reduce) {
-    path.style.strokeDasharray = len;
-    path.style.strokeDashoffset = len;
-    path.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], { duration: 380, easing: "ease-out", fill: "forwards" });
-  }
-  const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
-  label.setAttribute("x", cx);
-  label.setAttribute("y", (Math.min(y1, y2) + cy) / 2 - 12);
-  label.setAttribute("text-anchor", "middle");
-  label.setAttribute("class", "arc-label");
-  label.textContent = `#${arbId} ${KINDS[arbs.get(Number(arbId))?.kind] || ""}`;
-  svg.appendChild(label);
-  setTimeout(() => {
-    if (!reduce) { path.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 900, fill: "forwards" }); label.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 900, fill: "forwards" }); }
-    setTimeout(() => { path.remove(); label.remove(); }, reduce ? 0 : 950);
-  }, 1300);
-}
-
-// --- data -----------------------------------------------------------------------------
-const STEP = {};
-async function pullLogs(chainKey, contract, from) {
-  const p = prov[chainKey];
-  const latest = await p.getBlockNumber();
-  const key = chainKey + contract.target;
-  let start = logCursor[key] ?? from;
-  const out = [];
-  let step = STEP[chainKey] ?? 5000;
-  while (start <= latest) {
-    const t = Math.min(start + step - 1, latest);
-    let raw;
-    try {
-      raw = await p.getLogs({ address: contract.target, fromBlock: start, toBlock: t });
-    } catch (e) {
-      const msg = JSON.stringify(e.info ?? "") + (e.message ?? "");
-      const m = msg.match(/limited to a (\d+) range/) || msg.match(/(\d+) block range/);
-      const next = m ? Number(m[1]) : Math.floor(step / 2);
-      if (next >= step || step <= 1) throw e;
-      step = STEP[chainKey] = next;
-      continue;
+  let earned = 0, price = 1;
+  const noise = (i, t, s) => Math.sin(i * 0.35 + t * s) * 6 + Math.sin(i * 0.9 + t * s * 1.7) * 3;
+  function path(ys) { return ys.map((y, i) => `${i ? "L" : "M"}${(i / (N - 1)) * W},${y.toFixed(1)}`).join(" "); }
+  const CYCLE = 6000;
+  function frame(now) {
+    const t = now / 1000, p = (now % CYCLE) / CYCLE;
+    // gap opens 0..0.55, strike at 0.6, closes 0.6..0.75, calm to 1
+    let g = p < 0.55 ? p / 0.55 : p < 0.62 ? 1 : p < 0.78 ? 1 - (p - 0.62) / 0.16 : 0;
+    g = g * g * (3 - 2 * g);
+    const by = [], uy = [];
+    for (let i = 0; i < N; i++) {
+      const w = Math.max(0, (i - N * 0.45) / (N * 0.55));
+      by.push(mid + noise(i, t, 1.1) + w * g * 55);
+      uy.push(mid + noise(i + 7, t, 0.9) - w * g * 95);
     }
-    for (const l of raw) {
-      let d = null;
-      try { d = contract.interface.parseLog(l); } catch {}
-      if (d) out.push({ name: d.name, args: d.args, tx: l.transactionHash });
-    }
-    start = t + 1;
-    logCursor[key] = start;
+    base.setAttribute("d", path(by));
+    uni.setAttribute("d", path(uy));
+    fill.setAttribute("d", path(uy) + " " + by.slice().reverse().map((y, k) => `L${((N - 1 - k) / (N - 1)) * W},${y.toFixed(1)}`).join(" ") + " Z");
+    const ey = by[N - 1], uey = uy[N - 1];
+    tb.setAttribute("transform", `translate(${W - 104},${ey + 8})`);
+    tu.setAttribute("transform", `translate(${W - 104},${uey - 34})`);
+    const bp = 4 + g * 0.6, up = 4 + g * 1.4;
+    tbt.textContent = `Base ${bp.toFixed(2)}`;
+    tut.textContent = `Uni ${up.toFixed(2)}`;
+    gapEl.textContent = `${(up - bp).toFixed(2)} USDC`;
+    const striking = p >= 0.55 && p < 0.68;
+    bolt.setAttribute("opacity", striking ? 1 : 0);
+    bolt.setAttribute("transform", `translate(${W - 160},${uey - 6}) scale(1.1)`);
+    state.textContent = p < 0.4 ? "Watching both chains" : p < 0.55 ? "Gap opening on Unichain" : p < 0.78 ? "Barq trading both chains" : "Prices level again";
+    if (p >= 0.62 && p < 0.63 && !frame.paid) { earned += 2; price += 0.000021; frame.paid = true; }
+    if (p < 0.1) frame.paid = false;
+    earnEl.textContent = `+${earned.toFixed(2)} USDC`;
+    if (vp) vp.textContent = price.toFixed(6);
+    if (!reduce) requestAnimationFrame(frame);
   }
-  return out;
-}
-
-const arb = (id) => {
-  id = Number(id);
-  if (!arbs.has(id)) arbs.set(id, { id, sides: {}, unwinds: {}, status: "PENDING" });
-  return arbs.get(id);
-};
-
-async function tick() {
-  try {
-    const [s0, s1] = await Promise.all(pools.map((p) => p.surface()));
-    prevPx = px;
-    px = [s0, s1].map((s) => s.map((row) => row.map(usd)));
-    renderGrids();
-    renderRules();
-
-    const [rl, bl, ul] = await Promise.all([
-      pullLogs("lasna", barq, cfg.startBlocks.lasna),
-      pullLogs("base", execs[0], cfg.startBlocks.base),
-      pullLogs("uni", execs[1], cfg.startBlocks.uni),
-    ]);
-    const fresh = [];
-    for (const e of rl) {
-      if (e.name !== "CreaseFound") continue;
-      const a = arb(e.args.arbId);
-      Object.assign(a, {
-        kind: Number(e.args.kind), expiry: Number(e.args.expiry), strike: Number(e.args.strike),
-        edge: usd(e.args.edge), originChain: CHAIN_BY_ID[Number(e.args.originChainId)],
-        originTx: e.args.originTxHash === 0n ? null : ethers.toBeHex(e.args.originTxHash, 32), reactiveTx: e.tx,
-      });
-      if (!seenArbIds.has(a.id)) { seenArbIds.add(a.id); if (!firstLoad) fresh.push(a.id); }
-    }
-    for (const [k, list] of [["base", bl], ["uni", ul]]) for (const e of list) {
-      const a = arb(e.args.arbId);
-      if (e.name === "LegsFilled") a.sides[k] = { ok: true, tx: e.tx, latency: Number(e.args.execTs - e.args.originTs) };
-      else if (e.name === "LegsFailed") a.sides[k] = { ok: false, tx: e.tx, latency: Number(e.args.execTs - e.args.originTs) };
-      else if (e.name === "LegsUnwound") a.unwinds[k] = { ok: e.args.success, tx: e.tx };
-    }
-    const open = [...arbs.values()].filter((a) => !["DONE", "UNWOUND", "ABORTED"].includes(a.status));
-    await Promise.all(open.map(async (a) => { a.status = STATUS[Number((await barq.arbs(a.id)).status)]; }));
-
-    renderFeed();
-    fresh.forEach((id, i) => setTimeout(() => strike(id), i * 1400));
-    firstLoad = false;
-    const [active, debt, bal] = await Promise.all([barq.activeArb(), sysc.debt(cfg.barq), prov.lasna.getBalance(cfg.barq)]);
-    const asleep = debt > bal;
-    $("dot").className = asleep ? "live-dot" : "live-dot on";
-    $("v-status").textContent = asleep ? "Out of REACT" : active === 0n ? "Watching" : "Trading";
-    $("err").textContent = "";
-  } catch (e) {
-    $("err").textContent = "Data error: " + (e.shortMessage || e.message);
-    $("dot").className = "live-dot";
-  }
-}
-
-
-// --- vault ------------------------------------------------------------------------------
-const VAULT_ABI = [
-  "function positionOf(address) view returns (uint256 shares, uint256 value, uint256 principal, uint256 price, uint256 tvl, uint256 liquid)",
-  "function remoteNav() view returns (uint256)",
-  "function remoteUpdatedAt() view returns (uint256)",
-  "function initialized() view returns (bool)",
-  "function convertToShares(uint256) view returns (uint256)",
-  "function deposit(uint256) returns (uint256)",
-  "function withdraw(uint256) returns (uint256)",
-  "event Deposit(address indexed user, uint256 assets, uint256 shares, uint256 sharePrice)",
-  "event Withdraw(address indexed user, uint256 assets, uint256 shares, uint256 sharePrice)",
-  "event RemoteNav(uint256 value, uint256 originTs, uint256 sharePrice)",
-  "event Initialized(uint256 shares, uint256 assets)",
-];
-const USDC_ABI = [
-  "function balanceOf(address) view returns (uint256)",
-  "function allowance(address,address) view returns (uint256)",
-  "function approve(address,uint256) returns (bool)",
-  "function mint(address,uint256)",
-];
-const BASE_SEPOLIA = { chainId: "0x14a34", chainName: "Base Sepolia", nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 }, rpcUrls: ["https://sepolia.base.org"], blockExplorerUrls: ["https://sepolia.basescan.org"] };
-let vaultR, usdcR, user = null, signer = null, mode = "dep", pos = null, walletUsdc = 0n;
-const priceSeries = [];
-const fmtUsd = (x, d = 2) => Number(ethers.formatUnits(x, 6)).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
-
-function showTab(which) {
-  const v = which !== "engine";
-  $("view-vault").hidden = !v;
-  $("view-engine").hidden = v;
-  $("tab-vault").setAttribute("aria-selected", v);
-  $("tab-engine").setAttribute("aria-selected", !v);
-  if (location.hash !== (v ? "#vault" : "#engine")) history.replaceState(null, "", v ? "#vault" : "#engine");
-}
-$("tab-vault").onclick = () => showTab("vault");
-$("tab-engine").onclick = () => showTab("engine");
-showTab(location.hash === "#engine" ? "engine" : "vault");
-
-function setMsg(text, isErr = false) {
-  $("msg").innerHTML = text;
-  $("msg").className = "msg" + (isErr ? " err" : "");
-}
-
-function drawSpark() {
-  const svg = $("spark");
-  if (priceSeries.length < 2) { svg.innerHTML = ""; return; }
-  const ys = priceSeries.map((p) => p.v);
-  let lo = Math.min(...ys), hi = Math.max(...ys);
-  if (hi - lo < 1e-7) { lo -= 0.0001; hi += 0.0001; }
-  const pts = priceSeries.map((p, i) => [ (i / (priceSeries.length - 1)) * 300, 64 - ((p.v - lo) / (hi - lo)) * 58 ]);
-  const d = "M" + pts.map((q) => q.map((n) => n.toFixed(1)).join(",")).join(" L");
-  svg.innerHTML = `<defs><linearGradient id="sg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#7fd6a8" stop-opacity=".25"/><stop offset="1" stop-color="#7fd6a8" stop-opacity="0"/></linearGradient></defs>
-    <path d="${d} L300,70 L0,70 Z" fill="url(#sg)"/><path d="${d}" fill="none" stroke="#7fd6a8" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
-}
-
-async function vaultTick() {
-  if (!vaultR) return;
-  const who = user || ethers.ZeroAddress;
-  const [p, remote, remoteAt, inited] = await Promise.all([vaultR.positionOf(who), vaultR.remoteNav(), vaultR.remoteUpdatedAt(), vaultR.initialized()]);
-  pos = p;
-  const price = Number(p.price) / 1e6;
-  $("h-price").textContent = price.toFixed(6);
-  const first = priceSeries.length ? priceSeries[0].v : 1;
-  const ch = ((price / first) - 1) * 100;
-  $("h-change").textContent = ch > 0 ? `+${ch.toFixed(4)}% since launch, from fixed mispricings` : "USDC per bqUSDC";
-  $("h-change").className = "sub" + (ch > 0 ? " up" : "");
-  if (!priceSeries.length || priceSeries[priceSeries.length - 1].v !== price) { priceSeries.push({ v: price }); drawSpark(); }
-
-  const tvl = p.tvl, onUni = remote, onBase = tvl > onUni ? tvl - onUni : 0n;
-  $("s-tvl").textContent = fmtUsd(tvl) + " USDC";
-  $("s-base").textContent = fmtUsd(onBase);
-  $("s-uni").textContent = fmtUsd(onUni);
-  $("s-basebar").style.width = tvl > 0n ? `${Number((onBase * 1000n) / tvl) / 10}%` : "50%";
-  const age = remoteAt > 0n ? Math.max(0, Math.round(Date.now() / 1000 - Number(remoteAt))) : null;
-  $("s-uniage").textContent = age === null ? "waiting for first report" : age < 120 ? `updated ${age}s ago` : `updated ${Math.round(age / 60)} min ago`;
-  $("s-liquid").textContent = fmtUsd(p.liquid);
-
-  if (user) {
-    walletUsdc = await usdcR.balanceOf(user);
-    $("pos-empty").hidden = true;
-    $("pos").hidden = false;
-    $("pos-note").hidden = false;
-    $("p-value").textContent = fmtUsd(p.value);
-    $("p-principal").textContent = fmtUsd(p.principal);
-    let earned = p.value - p.principal;
-    if (earned < 0n && earned > -100n) earned = 0n; // share rounding dust
-    $("p-earned").textContent = (earned > 0n ? "+" : earned < 0n ? "-" : "") + fmtUsd(earned >= 0n ? earned : -earned, 4);
-    $("p-share").textContent = p.tvl > 0n ? (Number((p.value * 1000000n) / p.tvl) / 10000).toFixed(4) + "%" : "-";
-    $("p-earned").className = earned > 0n ? "up" : "";
-    $("p-shares").textContent = fmtUsd(p.shares, 4);
-    $("amt-hint").textContent = mode === "dep" ? `Wallet: ${fmtUsd(walletUsdc)} USDC` : `Your position: ${fmtUsd(p.value)} USDC`;
-  }
-  $("go").disabled = !user || !inited;
-  if (user) $("go").textContent = !inited ? "Vault opens after first relay" : mode === "dep" ? "Deposit" : "Withdraw";
-}
-
-async function loadPriceHistory() {
-  try {
-    delete logCursor["base" + vaultR.target];
-    const logs = await pullLogs("base", vaultR, cfg.startBlocks.base);
-    priceSeries.length = 0;
-    priceSeries.push({ v: 1 });
-    for (const e of logs) if (e.args && e.args.sharePrice !== undefined) priceSeries.push({ v: Number(e.args.sharePrice) / 1e6 });
-    drawSpark();
-  } catch {}
-}
-
-async function connect() {
-  if (!window.ethereum) {
-    setMsg("No wallet found. Open this page inside your wallet app's browser (for example MetaMask → Browser).", true);
-    return;
-  }
-  try {
-    const bp = new ethers.BrowserProvider(window.ethereum);
-    await bp.send("eth_requestAccounts", []);
-    const net = await bp.getNetwork();
-    if (net.chainId !== 84532n) {
-      try { await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: BASE_SEPOLIA.chainId }] }); }
-      catch (e) { if (e.code === 4902) await window.ethereum.request({ method: "wallet_addEthereumChain", params: [BASE_SEPOLIA] }); else throw e; }
-    }
-    signer = await new ethers.BrowserProvider(window.ethereum).getSigner();
-    user = await signer.getAddress();
-    $("connect").textContent = user.slice(0, 6) + "…" + user.slice(-4);
-    $("connect").classList.add("on");
-    $("faucet").disabled = false;
-    setMsg("");
-    window.ethereum.on?.("accountsChanged", () => location.reload());
-    window.ethereum.on?.("chainChanged", () => location.reload());
-    await vaultTick();
-  } catch (e) {
-    setMsg("Couldn't connect: " + (e.shortMessage || e.message), true);
-  }
-}
-$("connect").onclick = () => (user ? null : connect());
-
-function setMode(m) {
-  mode = m;
-  $("mode-dep").setAttribute("aria-selected", m === "dep");
-  $("mode-wd").setAttribute("aria-selected", m === "wd");
-  $("amt").value = "";
-  vaultTick();
-}
-$("mode-dep").onclick = () => setMode("dep");
-$("mode-wd").onclick = () => setMode("wd");
-$("max").onclick = () => {
-  if (!user || !pos) return;
-  $("amt").value = mode === "dep" ? ethers.formatUnits(walletUsdc, 6) : ethers.formatUnits(pos.value, 6);
-};
-
-const txLink = (h) => `<a href="https://sepolia.basescan.org/tx/${h}" target="_blank" rel="noopener">view on Basescan</a>`;
-
-$("faucet").onclick = async () => {
-  try {
-    setMsg("Minting 1,000 test USDC…");
-    const tx = await new ethers.Contract(cfg.usdc, USDC_ABI, signer).mint(user, 1000_000000n);
-    await tx.wait();
-    setMsg(`Minted 1,000 test USDC. ${txLink(tx.hash)}`);
-    vaultTick();
-  } catch (e) { setMsg("Mint failed: " + (e.shortMessage || e.message), true); }
-};
-
-$("go").onclick = async () => {
-  let amount;
-  try { amount = ethers.parseUnits(($("amt").value || "0").trim(), 6); } catch { setMsg("Enter an amount like 250 or 99.5", true); return; }
-  if (amount <= 0n) { setMsg("Enter an amount first.", true); return; }
-  const vault = new ethers.Contract(cfg.vault, VAULT_ABI, signer);
-  try {
-    if (mode === "dep") {
-      if (amount > walletUsdc) { setMsg("That's more USDC than your wallet holds. Use the test USDC button first.", true); return; }
-      const usdc = new ethers.Contract(cfg.usdc, USDC_ABI, signer);
-      if ((await usdc.allowance(user, cfg.vault)) < amount) {
-        setMsg("Step 1 of 2: approve USDC…");
-        await (await usdc.approve(cfg.vault, amount)).wait();
-      }
-      setMsg("Step 2 of 2: depositing…");
-      const tx = await vault.deposit(amount);
-      await tx.wait();
-      setMsg(`Deposited ${fmtUsd(amount)} USDC. It's trading capital now. ${txLink(tx.hash)}`);
-    } else {
-      let shares = amount >= pos.value ? pos.shares : await vaultR.convertToShares(amount);
-      if (shares > pos.shares) shares = pos.shares;
-      setMsg("Withdrawing…");
-      const tx = await vault.withdraw(shares);
-      await tx.wait();
-      setMsg(`Withdrawn. ${txLink(tx.hash)}`);
-    }
-    $("amt").value = "";
-    vaultTick();
-    loadPriceHistory();
-  } catch (e) {
-    const m = e.shortMessage || e.message || "";
-    setMsg((mode === "dep" ? "Deposit" : "Withdrawal") + " failed: " + (m.includes("NotEnoughLiquidity") ? "not enough USDC on Base right now. Try a smaller amount." : m), true);
-  }
-};
-
-async function boot() {
-  const q = new URLSearchParams(location.search);
-  cfg = await (await fetch(q.get("config") || "config.json", { cache: "no-store" })).json();
-  for (const k of ["base", "uni", "lasna"]) prov[k] = new ethers.JsonRpcProvider(cfg.rpc[k], cfg.chainIds[k], { staticNetwork: true });
-  pools = [new ethers.Contract(cfg.base.pool, POOL_ABI, prov.base), new ethers.Contract(cfg.uni.pool, POOL_ABI, prov.uni)];
-  execs = [new ethers.Contract(cfg.base.executor, EXEC_ABI, prov.base), new ethers.Contract(cfg.uni.executor, EXEC_ABI, prov.uni)];
-  barq = new ethers.Contract(cfg.barq, BARQ_ABI, prov.lasna);
-  sysc = new ethers.Contract("0x8888888888888888888888888888888888888888", ["function debt(address) view returns (uint256)"], prov.lasna);
-  meta = await Promise.all(pools.map(async (p) => {
-    const c = await p.config();
-    return { spot: usd(c.spot), expiries: c.exp.map(Number), strikes: c.k.map((x) => usd(x)) };
-  }));
-  try { const pr = await barq.params(); cfg.minEdge = usd(pr.minEdge); cfg.impactBps = Number(pr.impactBps); } catch {}
-  if (cfg.vault) {
-    vaultR = new ethers.Contract(cfg.vault, VAULT_ABI, prov.base);
-    usdcR = new ethers.Contract(cfg.usdc, USDC_ABI, prov.base);
-    await loadPriceHistory();
-    await vaultTick().catch(() => {});
-    setInterval(() => vaultTick().catch(() => {}), cfg.pollMs || 3000);
-    setInterval(() => loadPriceHistory(), 30000);
-  } else {
-    $("go").textContent = "Vault not deployed yet";
-  }
-  await tick();
-  setInterval(tick, cfg.pollMs || 2000);
-}
-boot().catch((e) => { $("err").textContent = "Could not load config.json: " + e.message; });
+  requestAnimationFrame(frame);
+})();
 </script>
 </body>
 </html>
