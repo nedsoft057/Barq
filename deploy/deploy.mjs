@@ -93,7 +93,11 @@ async function main() {
   await send("Unichain executor -> Barq", "uni", contract("BarqExecutor", uni.executor, "uni").setBarq(barqAddr));
   await send("vault -> Barq", "base", contract("BarqVault", vaultAddr, "base").setBarq(barqAddr));
 
+  saveDeployments({ deployer: me, startBlocks, vault: vaultAddr, deployedAt: new Date().toISOString(), base, uni, barq: barqAddr, params: { ...params, minEdge: params.minEdge.toString(), cap: params.cap.toString() } });
+  log("  saved deploy/deployments.json");
+
   log(`\n== Opening the vault ==`);
+  try {
   log("  waiting 30s for Barq's subscriptions...");
   await sleep(30000);
   const v = contract("BarqVault", vaultAddr, "base");
@@ -106,6 +110,9 @@ async function main() {
     log("  Barq has not relayed the Unichain value yet. Run  node openvault.mjs  in a minute.");
   } else {
     await send("open vault (operator shares)", "base", v.initialize());
+  }
+  } catch (e) {
+    log("  Opening the vault hit an RPC hiccup: " + (e.shortMessage || e.message) + ". Run  node openvault.mjs  to finish.");
   }
 
   saveDeployments({ deployer: me, startBlocks, vault: vaultAddr, deployedAt: new Date().toISOString(), base, uni, barq: barqAddr, params: { ...params, minEdge: params.minEdge.toString(), cap: params.cap.toString() } });

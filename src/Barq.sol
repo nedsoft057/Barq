@@ -273,7 +273,7 @@ contract Barq is AbstractReactive {
             ISystemContract.CallbackConfiguration_V_1_0({
                 chainId: venues[0].chainId,
                 recipient: vault,
-                gasLimit: 200_000,
+                gasLimit: params.gasLimit,
                 payload: abi.encodeWithSignature("reportRemote(address,uint256,uint256)", address(0), value, ts)
             })
         );
