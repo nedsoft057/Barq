@@ -221,7 +221,7 @@ const usd = (x) => Number(ethers.formatUnits(x, 6));
 const short = (h) => h ? h.slice(0, 10) + "…" + h.slice(-6) : "";
 const CHAIN_BY_ID = { 84532: "base", 1301: "uni", 5318007: "lasna" };
 
-let cfg, prov = {}, pools = [], barq, execs = [], meta = [];
+let cfg, prov = {}, pools = [], barq, sysc, execs = [], meta = [];
 let px = [null, null], prevPx = [null, null];
 const arbs = new Map();
 const logCursor = {};
@@ -465,9 +465,10 @@ async function tick() {
     renderFeed();
     fresh.forEach((id, i) => setTimeout(() => strike(id), i * 1400));
     firstLoad = false;
-    const active = await barq.activeArb();
-    $("dot").className = "live-dot on";
-    $("v-status").textContent = active === 0n ? "Watching" : "Trading";
+    const [active, debt, bal] = await Promise.all([barq.activeArb(), sysc.debt(cfg.barq), prov.lasna.getBalance(cfg.barq)]);
+    const asleep = debt > bal;
+    $("dot").className = asleep ? "live-dot" : "live-dot on";
+    $("v-status").textContent = asleep ? "Out of REACT" : active === 0n ? "Watching" : "Trading";
     $("err").textContent = "";
   } catch (e) {
     $("err").textContent = "Data error: " + (e.shortMessage || e.message);
@@ -482,6 +483,7 @@ async function boot() {
   pools = [new ethers.Contract(cfg.base.pool, POOL_ABI, prov.base), new ethers.Contract(cfg.uni.pool, POOL_ABI, prov.uni)];
   execs = [new ethers.Contract(cfg.base.executor, EXEC_ABI, prov.base), new ethers.Contract(cfg.uni.executor, EXEC_ABI, prov.uni)];
   barq = new ethers.Contract(cfg.barq, BARQ_ABI, prov.lasna);
+  sysc = new ethers.Contract("0x8888888888888888888888888888888888888888", ["function debt(address) view returns (uint256)"], prov.lasna);
   meta = await Promise.all(pools.map(async (p) => {
     const c = await p.config();
     return { spot: usd(c.spot), expiries: c.exp.map(Number), strikes: c.k.map((x) => usd(x)) };

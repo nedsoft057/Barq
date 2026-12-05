@@ -1,0 +1,9 @@
+{
+  "barq": "0x40645f650531065FCA654F471f75AE2A6e95C1D5",
+  "base": { "pool": "0xe644d39DF28a87e1f679EB3368dA149f27B35a7D", "executor": "0xf15cF526D40cCA9e9b29d3b265d6E51B7F0cf890" },
+  "uni": { "pool": "0xe644d39DF28a87e1f679EB3368dA149f27B35a7D", "executor": "0xf15cF526D40cCA9e9b29d3b265d6E51B7F0cf890" },
+  "startBlocks": { "base": 67674369, "uni": 69604313, "lasna": 9997202 },
+  "chainIds": { "base": 84532, "uni": 1301, "lasna": 5318007 },
+  "rpc": { "base": "https://sepolia.base.org", "uni": "https://sepolia.unichain.org", "lasna": "https://lasna-rpc.rnk.dev/" },
+  "pollMs": 3000
+}
