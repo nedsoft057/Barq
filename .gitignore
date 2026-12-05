@@ -1,0 +1,6 @@
+out/
+cache/
+deploy/node_modules/
+deploy/.env
+deploy/.env.local
+broadcast/
